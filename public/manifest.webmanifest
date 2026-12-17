@@ -1,0 +1,19 @@
+{
+  "name": "WorkNest — Collaborative Workspace",
+  "short_name": "WorkNest",
+  "description": "One workspace for projects, tasks, documents, whiteboards and focused teamwork.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3f1eb",
+  "theme_color": "#14211d",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

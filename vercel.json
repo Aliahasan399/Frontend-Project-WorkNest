@@ -1,0 +1,4 @@
+/* WorkNest delivery configs: SPA rewrite for Vercel and Netlify. */
+{
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}

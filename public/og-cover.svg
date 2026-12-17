@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#14211d"/>
+  <circle cx="1040" cy="80" r="280" fill="#1b7a67" opacity=".35"/>
+  <circle cx="120" cy="590" r="240" fill="#f3c878" opacity=".14"/>
+  <g transform="translate(86 92)">
+    <rect width="68" height="68" rx="18" fill="#fcfbf7"/>
+    <path d="M17 26 34 17l17 9v16L34 51 17 42V26Z" fill="none" stroke="#14211d" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M25 30l9 5 9-5v10l-9 5-9-5V30Z" fill="#1b7a67"/>
+  </g>
+  <text x="86" y="250" fill="#fcfbf7" font-family="Georgia, serif" font-size="68" font-weight="600">WorkNest</text>
+  <text x="86" y="325" fill="#fcfbf7" font-family="Arial, sans-serif" font-size="40" font-weight="700">One workspace. Every idea.</text>
+  <text x="86" y="380" fill="#9fb0a8" font-family="Arial, sans-serif" font-size="30">Projects, tasks, docs, whiteboards and focus tools.</text>
+  <g transform="translate(86 462)">
+    <rect width="220" height="56" rx="14" fill="#f3c878"/>
+    <text x="110" y="36" text-anchor="middle" fill="#14211d" font-family="Arial, sans-serif" font-size="22" font-weight="700">Open workspace</text>
+  </g>
+  <g transform="translate(760 240)" fill="none" stroke="#8ee0c8" stroke-width="4" opacity=".9">
+    <rect x="0" y="0" width="150" height="96" rx="18" fill="#1b2d27"/>
+    <rect x="180" y="60" width="170" height="96" rx="18" fill="#20362f"/>
+    <rect x="60" y="196" width="160" height="96" rx="18" fill="#1b2d27"/>
+    <path d="M150 48c50 0 55 60 180 60M120 196c-5-50 35-60 65-100" stroke-dasharray="6 8"/>
+  </g>
+</svg>
