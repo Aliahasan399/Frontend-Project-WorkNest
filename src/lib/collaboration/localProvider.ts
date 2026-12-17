@@ -142,7 +142,10 @@ export class LocalBroadcastProvider implements CollaborationProvider {
         const peer: PeerPresence = { ...message.presence, peerId: message.from, lastSeen: Date.now() }
         this.peers.set(message.from, peer)
         this.emitPeers()
-        if (!this.hasRequestedInitialSnapshot) {
+        // Only a tab that has just announced itself should ask for an initial snapshot, and it
+        // asks only in response to a presence message addressed to it. Existing tabs already
+        // hold the live state and must never overwrite themselves from a newly opened tab.
+        if (message.to === this.peerId && !this.hasRequestedInitialSnapshot) {
           this.hasRequestedInitialSnapshot = true
           this.requestSnapshot(message.from)
         }

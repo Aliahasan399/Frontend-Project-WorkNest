@@ -44,8 +44,6 @@ interface CommandItem {
   run: () => void
 }
 
-const GROUP_ORDER: ResultGroup[] = ['Actions', 'Projects', 'Tasks', 'Documents', 'Whiteboards', 'Mind maps']
-
 function Highlight({ text, query }: { text: string; query: string }) {
   const term = query.trim()
   if (!term) return <>{text}</>
@@ -215,23 +213,39 @@ export function CommandPalette() {
   )
 
   const visibleItems = useMemo(() => {
-    const term = debouncedQuery.trim()
+    const term = debouncedQuery.trim().toLowerCase()
     if (!term) {
       return [...items.filter((item) => item.group === 'Actions'), ...items.filter((item) => item.group !== 'Actions').slice(0, 9)].slice(0, 18)
     }
+    // Boost exact and prefix title matches so typing a command or project name and pressing Enter
+    // selects the obvious target instead of an incidental full-text match.
+    const score = (item: CommandItem): number => {
+      const title = item.title.toLowerCase()
+      let value = 0
+      if (title === term) value += 100
+      else if (title.startsWith(term)) value += 70
+      else if (title.includes(term)) value += 45
+      if (item.group === 'Actions') value += 8
+      return value
+    }
     return fuse
       .search(term)
-      .slice(0, 20)
       .map((result) => result.item)
+      .sort((a, b) => score(b) - score(a))
+      .slice(0, 20)
   }, [debouncedQuery, fuse, items])
 
   useEffect(() => {
     setActiveIndex(0)
   }, [debouncedQuery])
 
+  // When results change, activeIndex may briefly point past the new list before the reset
+  // effect runs; clamping during render keeps Enter/ARIA correct in that frame.
+  const activeOptionIndex = activeIndex >= 0 && activeIndex < visibleItems.length ? activeIndex : 0
+
   useEffect(() => {
     activeOptionRef.current?.scrollIntoView({ block: 'nearest' })
-  }, [activeIndex])
+  }, [activeOptionIndex])
 
   const runItem = (item: CommandItem) => {
     item.run()
@@ -240,18 +254,26 @@ export function CommandPalette() {
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'ArrowDown') {
       event.preventDefault()
-      if (visibleItems.length > 0) setActiveIndex((index) => (index + 1) % visibleItems.length)
+      if (visibleItems.length > 0) {
+        setActiveIndex((index) => (Math.min(Math.max(index, 0), visibleItems.length - 1) + 1) % visibleItems.length)
+      }
     } else if (event.key === 'ArrowUp') {
       event.preventDefault()
-      if (visibleItems.length > 0) setActiveIndex((index) => (index - 1 + visibleItems.length) % visibleItems.length)
+      if (visibleItems.length > 0) {
+        setActiveIndex((index) => (Math.max(Math.min(index, visibleItems.length), 0) - 1 + visibleItems.length) % visibleItems.length)
+      }
     } else if (event.key === 'Enter') {
       event.preventDefault()
-      const item = visibleItems[activeIndex]
+      const item = visibleItems[activeOptionIndex]
       if (item) runItem(item)
     }
   }
 
   let flatIndex = -1
+  const renderedGroups = visibleItems.reduce<ResultGroup[]>((order, item) => {
+    if (!order.includes(item.group)) order.push(item.group)
+    return order
+  }, [])
 
   return (
     <Modal
@@ -277,7 +299,7 @@ export function CommandPalette() {
           aria-expanded="true"
           aria-controls="command-results"
           aria-autocomplete="list"
-          aria-activedescendant={visibleItems[activeIndex] ? `command-option-${visibleItems[activeIndex].id.replace(/[^a-zA-Z0-9_-]/g, '-')}` : undefined}
+          aria-activedescendant={visibleItems[activeOptionIndex] ? `command-option-${visibleItems[activeOptionIndex].id.replace(/[^a-zA-Z0-9_-]/g, '-')}` : undefined}
           aria-label="Search or run a command"
           autoComplete="off"
           spellCheck={false}
@@ -309,7 +331,7 @@ export function CommandPalette() {
             className="border-0 bg-transparent"
           />
         ) : (
-          GROUP_ORDER.map((group) => {
+          renderedGroups.map((group) => {
             const groupItems = visibleItems.filter((item) => item.group === group)
             if (groupItems.length === 0) return null
             return (
@@ -322,7 +344,7 @@ export function CommandPalette() {
                   {groupItems.map((item) => {
                     flatIndex += 1
                     const index = flatIndex
-                    const active = index === activeIndex
+                    const active = index === activeOptionIndex
                     const optionId = `command-option-${item.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`
                     return (
                       <button

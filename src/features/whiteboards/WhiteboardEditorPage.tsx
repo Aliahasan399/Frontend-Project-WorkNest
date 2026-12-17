@@ -161,8 +161,10 @@ function WhiteboardEditor({ board }: { board: Whiteboard }) {
 
   const [tool, setTool] = useState<WhiteboardTool>('select')
   const [selectedIds, setSelectedIds] = useState<string[]>([])
-  const selectedIdsRef = useRef(selectedIds)
-  selectedIdsRef.current = selectedIds
+  const selectedIdsRef = useRef<string[]>([])
+  useEffect(() => {
+    selectedIdsRef.current = selectedIds
+  }, [selectedIds])
   const [stickyColor, setStickyColor] = useState(DEFAULT_STICKY_COLOR)
   const [snapToGrid, setSnapToGrid] = useState(true)
   const [undoStack, setUndoStack] = useState<BoardElement[][]>([])
@@ -174,8 +176,10 @@ function WhiteboardEditor({ board }: { board: Whiteboard }) {
   const [deleteOpen, setDeleteOpen] = useState(false)
 
   const elements = board.elements
-  const elementsRef = useRef(elements)
-  elementsRef.current = elements
+  const elementsRef = useRef<BoardElement[]>([])
+  useEffect(() => {
+    elementsRef.current = elements
+  }, [elements])
   const selectedElements = useMemo(() => elements.filter((element) => selectedIds.includes(element.id)), [elements, selectedIds])
   const singleSelected = selectedElements.length === 1 ? selectedElements[0] : null
 

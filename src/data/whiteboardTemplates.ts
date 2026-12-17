@@ -35,8 +35,9 @@ function connect(from: BoardElement, to: BoardElement, color = TEAL): BoardEleme
 }
 
 function buildBrainstorming(): BoardElement[] {
-  const title = createTextElement(80, 40, 'How might we make teamwork feel lighter?', COBALT)
-  title.width = 560
+  const title = createTextElement(80, 34, 'How might we make teamwork feel lighter?', COBALT)
+  title.width = 700
+  title.height = 78
   title.fontSize = 28
   const prompt = createSticky(80, 120, 'Start with the messy version. Quantity first, polish later.', C.paper)
   const ideaA = createSticky(340, 130, 'One shared home for tasks, notes and sketches', C.mint)

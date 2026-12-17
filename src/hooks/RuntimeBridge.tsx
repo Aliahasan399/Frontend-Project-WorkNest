@@ -44,36 +44,42 @@ export function RuntimeBridge() {
     return () => provider.disconnect()
   }, [])
 
-  // Persist local edits to IndexedDB (debounced) and broadcast them to other tabs.
+  // Persist local edits to IndexedDB and broadcast them to other tabs.
+  // Saves start immediately (rather than after a long debounce) so a reload right after
+  // an action cannot lose the change; a pagehide flush is a final best-effort safety net.
   useEffect(() => {
     if (!hydrated) return
     let lastData = useWorkNestStore.getState().data
-    let saveTimer: number | null = null
     let broadcastTimer: number | null = null
     let saveGeneration = 0
+    let dirty = false
 
-    const scheduleSave = () => {
-      if (saveTimer !== null) window.clearTimeout(saveTimer)
+    const saveSnapshot = async (data: AppData) => {
       saveGeneration += 1
       const generation = saveGeneration
+      dirty = false
       useWorkNestStore.getState().setPersistenceState('saving')
-      saveTimer = window.setTimeout(async () => {
-        const snapshot = useWorkNestStore.getState()
-        if (!snapshot.currentUserId) {
-          useWorkNestStore.getState().setPersistenceState('saved')
-          return
+      try {
+        const savedAt = await saveAppData(data)
+        if (generation === saveGeneration) {
+          useWorkNestStore.getState().setPersistenceState('saved', savedAt)
         }
-        try {
-          const savedAt = await saveAppData(snapshot.data)
-          if (generation === saveGeneration) {
-            useWorkNestStore.getState().setPersistenceState('saved', savedAt)
-          }
-        } catch (error) {
-          if (generation === saveGeneration) {
-            useWorkNestStore.getState().setPersistenceState('error', null, describeStorageError(error))
-          }
+      } catch (error) {
+        dirty = true
+        if (generation === saveGeneration) {
+          useWorkNestStore.getState().setPersistenceState('error', null, describeStorageError(error))
         }
-      }, 320)
+      }
+    }
+
+    const scheduleSave = () => {
+      const snapshot = useWorkNestStore.getState()
+      if (!snapshot.currentUserId) {
+        useWorkNestStore.getState().setPersistenceState('saved')
+        return
+      }
+      dirty = true
+      void saveSnapshot(snapshot.data)
     }
 
     const scheduleBroadcast = () => {
@@ -81,7 +87,7 @@ export function RuntimeBridge() {
       broadcastTimer = window.setTimeout(() => {
         const snapshot = useWorkNestStore.getState()
         if (snapshot.currentUserId) getCollaborationProvider().publishSnapshot(snapshot.data)
-      }, 110)
+      }, 90)
     }
 
     const unsubscribe = useWorkNestStore.subscribe((state, previousState) => {
@@ -106,9 +112,20 @@ export function RuntimeBridge() {
       scheduleBroadcast()
     })
 
+    const flushOnPageHide = () => {
+      const snapshot = useWorkNestStore.getState()
+      if (dirty && snapshot.currentUserId) void saveAppData(snapshot.data).catch(() => undefined)
+    }
+    const flushOnVisibility = () => {
+      if (document.visibilityState === 'hidden') flushOnPageHide()
+    }
+    window.addEventListener('pagehide', flushOnPageHide)
+    document.addEventListener('visibilitychange', flushOnVisibility)
+
     return () => {
       unsubscribe()
-      if (saveTimer !== null) window.clearTimeout(saveTimer)
+      window.removeEventListener('pagehide', flushOnPageHide)
+      document.removeEventListener('visibilitychange', flushOnVisibility)
       if (broadcastTimer !== null) window.clearTimeout(broadcastTimer)
     }
   }, [hydrated])

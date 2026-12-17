@@ -61,10 +61,11 @@ function MyDayRow({
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
-        'group flex items-start gap-2 rounded-[13px] border bg-raised p-2.5 transition-[border-color,box-shadow] sm:items-center sm:gap-2.5 sm:px-3',
+        'group flex flex-col gap-2.5 rounded-[13px] border bg-raised p-2.5 transition-[border-color,box-shadow] md:flex-row md:items-center md:gap-2.5 md:px-3',
         isDragging ? 'z-10 border-accent shadow-float' : 'border-line hover:border-line-strong',
       )}
     >
+      <div className="flex min-w-0 flex-1 items-start gap-2 md:items-center">
       <button
         ref={setActivatorNodeRef}
         type="button"
@@ -112,8 +113,9 @@ function MyDayRow({
           ) : null}
         </div>
       </div>
+      </div>
 
-      <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+      <div className="flex flex-wrap items-center justify-end gap-1.5 md:shrink-0">
         <SimpleSelect
           value={task.priority}
           onValueChange={(value) => updateTask(task.id, { priority: value as Priority })}

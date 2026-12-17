@@ -9,16 +9,16 @@ import { RuntimeBridge } from '@/hooks/RuntimeBridge'
 import { useWorkNestStore } from '@/store/worknestStore'
 import WelcomePage from '@/features/welcome/WelcomePage'
 import NotFoundPage from '@/features/welcome/NotFoundPage'
-import DashboardPage from '@/features/dashboard/DashboardPage'
-import ProjectsPage from '@/features/projects/ProjectsPage'
-import ProjectPage from '@/features/projects/ProjectPage'
-import DocumentsPage from '@/features/documents/DocumentsPage'
-import DocumentEditorPage from '@/features/documents/DocumentEditorPage'
-import WhiteboardsPage from '@/features/whiteboards/WhiteboardsPage'
-import WhiteboardEditorPage from '@/features/whiteboards/WhiteboardEditorPage'
-import MindMapsPage from '@/features/mindmaps/MindMapsPage'
-import MindMapEditorPage from '@/features/mindmaps/MindMapEditorPage'
 
+const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage'))
+const ProjectsPage = lazy(() => import('@/features/projects/ProjectsPage'))
+const ProjectPage = lazy(() => import('@/features/projects/ProjectPage'))
+const DocumentsPage = lazy(() => import('@/features/documents/DocumentsPage'))
+const DocumentEditorPage = lazy(() => import('@/features/documents/DocumentEditorPage'))
+const WhiteboardsPage = lazy(() => import('@/features/whiteboards/WhiteboardsPage'))
+const WhiteboardEditorPage = lazy(() => import('@/features/whiteboards/WhiteboardEditorPage'))
+const MindMapsPage = lazy(() => import('@/features/mindmaps/MindMapsPage'))
+const MindMapEditorPage = lazy(() => import('@/features/mindmaps/MindMapEditorPage'))
 const CalendarPage = lazy(() => import('@/features/calendar/CalendarPage'))
 const MyDayPage = lazy(() => import('@/features/productivity/MyDayPage'))
 const FocusPage = lazy(() => import('@/features/productivity/FocusPage'))

@@ -176,6 +176,7 @@ export const WhiteboardCanvas = forwardRef<WhiteboardCanvasHandle, WhiteboardCan
   }, [])
 
   const gestureRef = useRef<Gesture | null>(null)
+  const pendingEditRef = useRef<BoardElement | null>(null)
   const spacePressedRef = useRef(false)
   const lastCursorSentRef = useRef(0)
 
@@ -392,14 +393,17 @@ export const WhiteboardCanvas = forwardRef<WhiteboardCanvasHandle, WhiteboardCan
     if (activeTool === 'sticky') {
       const element = createSticky(roundTo(point.x - 94, GRID_STEP), roundTo(point.y - 69, GRID_STEP), '', stickyColor)
       onCommitRef.current([...elementsRef.current, element], { label: 'Add sticky note' })
-      beginEditing(element)
+      onSelectedRef.current([element.id])
+      // Wait for pointerup before focusing the textarea, otherwise the click release blurs it immediately.
+      pendingEditRef.current = element
       return
     }
 
     if (activeTool === 'text') {
       const element = createTextElement(roundTo(point.x, GRID_STEP), roundTo(point.y - 12, GRID_STEP), '')
       onCommitRef.current([...elementsRef.current, element], { label: 'Add text' })
-      beginEditing(element)
+      onSelectedRef.current([element.id])
+      pendingEditRef.current = element
       return
     }
 
@@ -765,8 +769,18 @@ export const WhiteboardCanvas = forwardRef<WhiteboardCanvasHandle, WhiteboardCan
       }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
-      onPointerUp={(event) => finishGesture(event)}
-      onPointerCancel={(event) => finishGesture(event, true)}
+      onPointerUp={(event) => {
+        const pending = pendingEditRef.current
+        finishGesture(event)
+        if (pending) {
+          pendingEditRef.current = null
+          beginEditing(pending)
+        }
+      }}
+      onPointerCancel={(event) => {
+        pendingEditRef.current = null
+        finishGesture(event, true)
+      }}
       onPointerLeave={handlePointerLeave}
       onDoubleClick={handleDoubleClick}
       onContextMenu={(event) => event.preventDefault()}

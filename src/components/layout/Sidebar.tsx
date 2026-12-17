@@ -286,7 +286,7 @@ export function SidebarContent({
         </div>
 
         {!collapsed ? (
-          <div className="mt-5 rounded-[12px] border border-sidebar-line bg-sidebar-raised/50 p-3">
+          <div className="mt-5 hidden rounded-[12px] border border-sidebar-line bg-sidebar-raised/50 p-3 [@media(min-height:960px)]:block">
             <div className="flex items-center gap-2 text-[0.7rem] font-bold text-sidebar-ink">
               <Sparkles className="size-3.5 text-[#f3c878]" aria-hidden="true" />
               Local-first demo

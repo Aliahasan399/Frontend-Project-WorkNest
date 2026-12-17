@@ -40,7 +40,7 @@ import {
 const statusOptions = TASK_STATUS_ORDER.map((status) => ({ value: status, label: TASK_STATUS_META[status].label }))
 const priorityOptions = PRIORITY_ORDER.map((priority) => ({
   value: priority,
-  label: `${PRIORITY_META[priority].label} priority`,
+  label: PRIORITY_META[priority].label,
 }))
 
 function SectionLabel({ icon, children, aside }: { icon: React.ReactNode; children: React.ReactNode; aside?: React.ReactNode }) {

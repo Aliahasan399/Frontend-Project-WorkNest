@@ -135,13 +135,13 @@ export function Topbar() {
       <button
         type="button"
         onClick={openCommand}
-        className="group flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[10px] border border-line bg-raised px-3 text-left text-sm text-faint shadow-[0_1px_0_rgba(0,0,0,0.02)] transition-colors hover:border-line-strong hover:text-ink-soft lg:ml-4 lg:max-w-[360px] xl:max-w-[420px]"
+        className="group hidden h-9 min-w-0 flex-1 items-center gap-2 rounded-[10px] border border-line bg-raised px-3 text-left text-sm text-faint shadow-[0_1px_0_rgba(0,0,0,0.02)] transition-colors hover:border-line-strong hover:text-ink-soft sm:flex lg:ml-4 lg:max-w-[360px] xl:max-w-[420px]"
         aria-label="Open search and command palette"
         aria-keyshortcuts="Control+K Meta+K"
       >
         <Search className="size-4 shrink-0" aria-hidden="true" />
-        <span className="hidden truncate sm:inline">Search or jump to…</span>
-        <span className="ml-auto hidden items-center gap-0.5 sm:flex">
+        <span className="hidden truncate md:inline">Search or jump to…</span>
+        <span className="ml-auto hidden items-center gap-0.5 md:flex">
           <kbd className="kbd">{shortcutLabel === '⌘K' ? '⌘' : 'Ctrl'}</kbd>
           <kbd className="kbd">K</kbd>
         </span>
@@ -154,7 +154,19 @@ export function Topbar() {
           </span>
         ) : null}
 
-        <PresenceBadge compact />
+        <span className="hidden sm:inline-flex">
+          <PresenceBadge compact />
+        </span>
+
+        <button
+          type="button"
+          onClick={openCommand}
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] text-ink-soft transition-colors hover:bg-muted sm:hidden"
+          aria-label="Open search and command palette"
+          aria-keyshortcuts="Control+K Meta+K"
+        >
+          <Search className="size-[18px]" aria-hidden="true" />
+        </button>
 
         {showTimer && timer ? (
           <Link
