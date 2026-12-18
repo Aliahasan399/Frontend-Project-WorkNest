@@ -2,7 +2,7 @@
 
 Date: 2026-12-18  
 Branch: `phase-3/production-release` (from `phase-2/engineering-quality` at `b74405c`)  
-Final commit: `docs: complete Phase 3 release documentation` (this documentation commit)  
+CI-verified code tip: `af26882` — GitHub Actions run [`50354359848`](https://github.com/Aliahasan399/Frontend-Project-WorkNest/actions/runs/50354359848) **success** (all jobs/steps green). Subsequent commits only update documentation.  
 Deployment status: **not deployed** — no Vercel/Netlify CLI or `VERCEL_TOKEN`/`NETLIFY_AUTH_TOKEN` was available; live URL testing is blocked pending account authorization. Local production preview was fully tested instead.
 
 ## 1. Release readiness
@@ -13,7 +13,7 @@ Deployment status: **not deployed** — no Vercel/Netlify CLI or `VERCEL_TOKEN`/
 | SPA deep links / refresh | Ready (local preview) | `vercel.json` (valid JSON, no comments), `netlify.toml` + `public/_redirects`; production smoke covers nested direct URLs + reload |
 | Metadata / brand assets | Ready | PNG OG card 1200×630, 192/512 + maskable icons, apple-touch-icon, manifest, robots.txt, absolute-root assets |
 | Service worker cache invalidation | Ready & verified | Vite-stamped build id per release; new cache + old cache purge; pre-caches entry JS/CSS + DB chunk; `npm run verify:sw-update` passes |
-| Automated quality gates | Green locally | typecheck 0, lint 0 errors / 52 advisory warnings, 58 unit/component tests, 25 Playwright tests, axe 0 violations on 25 views |
+| Automated quality gates | Green locally + CI | Local: typecheck 0, lint 0 errors / 52 advisory warnings, 58 unit/component tests, 25 Playwright tests, axe 0 violations on 25 views. CI run `50354359848` on `af26882` passed typecheck, lint, tests, Playwright and build/artifact checks on Ubuntu |
 | Accessibility | Ready | 0 axe WCAG 2.2 A/AA violations across 25 views + 11-view/dark/dialog E2E axe spec |
 | Performance | Ready | Lighthouse mobile 99/100/100/100; desktop 100/100/100/100; font CLS race fixed |
 | Live deployment | **Blocked on account auth** | No hosting credentials in environment; not deployed, no production URL claimed |
@@ -22,13 +22,16 @@ Deployment status: **not deployed** — no Vercel/Netlify CLI or `VERCEL_TOKEN`/
 
 - **`main`**: `39ba818` (`fix: keep seeded focus session IDs unique across workspaces`). Its latest GitHub Actions run (`50200342243`, 2026-12-18 01:20 UTC) **failed**: Playwright journey 6 hard-coded the focus summary `75`, which depends on seeded sessions relative to UTC midnight. The failure is a time-of-day test flake, not an application crash at that moment.
 - **`phase-2/engineering-quality`**: `b74405c`, pushed to `origin`, working tree clean. No PR exists and no CI run was triggered for this branch because `.github/workflows/ci.yml` only ran on `main` pushes/PRs. It contains all Phase 2 commits and is an ancestor of this Phase 3 branch.
-- **`phase-3/production-release`**: commits on top of `b74405c`:
+- **`phase-3/production-release`**: pushed to `origin`. Commits on top of `b74405c`:
   - `37cfa16` `fix(deploy): prepare Vercel/Netlify release config and versioned offline cache`
   - `064561c` `perf(reliability): defer IndexedDB chunk and harden timer/tab lifecycle`
   - `0d0722c` `fix(react): remove render-time mutation and stale hook dependencies`
   - `5fe56e1` `test: expand release smoke, reliability coverage and harden CI`
-  - final docs commit (`docs: complete Phase 3 release documentation`, README + docs + Phase 3 artifacts)
-- **Merge safety:** No conflicts with `main`; working tree clean. The Phase 3 branch contains Phase 2 plus release fixes. Recommended integration: merge/PR `phase-3/production-release` → `main` (it includes Phase 2). The CI trigger was expanded to `main`, `phase-2/engineering-quality`, `phase-3/production-release` + `workflow_dispatch`, and the flaky focus assertion was replaced with deterministic checks.
+  - `a9d7dfe` `docs: complete Phase 3 release documentation`
+  - `af26882` `test: wait for app shell before opening lazy command palette`
+  - documentation sync commit(s) after CI verification (report/README only)
+- **CI history on Phase 3:** run `50353179541` on `a9d7dfe` failed one Playwright test because `accessibility.spec.ts` pressed `Ctrl+K` immediately after `page.goto('/app')`, before the lazy palette shortcut listener was ready; 24/25 tests passed. `af26882` waits for the dashboard `h1` before pressing the shortcut. Re-run `50354359848` on `af26882` **succeeded** (npm ci, typecheck, lint, 58 unit tests, Chromium install, 25 Playwright tests, production build and artifact verification).
+- **Merge safety:** No conflicts with `main`; working tree clean. The Phase 3 branch contains Phase 2 plus all release fixes. Recommended integration: merge/PR `phase-3/production-release` → `main` (it includes Phase 2). The CI trigger was expanded to `main`, `phase-2/engineering-quality`, `phase-3/production-release` + `workflow_dispatch`, and the time-dependent focus assertion was replaced with deterministic checks. No PR was open at inspection time; Phase 3 pushed its branch for review.
 
 ## 3. Deployment preparation
 
