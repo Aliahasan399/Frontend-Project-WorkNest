@@ -31,7 +31,16 @@ import { useUserMap } from '@/hooks/useWorkspaceData'
 import { useWorkNestStore } from '@/store/worknestStore'
 import type { Document } from '@/types/domain'
 import { getDocumentStats, richTextToMarkdown } from '@/lib/content/richText'
+import {
+  clearDocumentDraft,
+  loadDocumentDraft,
+  saveDocumentDraft,
+} from '@/lib/persistence/localState'
+import { saveAppData } from '@/lib/persistence/db'
 import { cn, downloadTextFile, formatRelativeTime, slugify } from '@/lib/utils'
+
+const TITLE_AUTOSAVE_MS = 500
+const BODY_AUTOSAVE_MS = 650
 
 function DocumentEditor({ document }: { document: Document }) {
   const navigate = useNavigate()
@@ -50,14 +59,24 @@ function DocumentEditor({ document }: { document: Document }) {
   const deleteComment = useWorkNestStore((state) => state.deleteDocumentComment)
   const toggleResolved = useWorkNestStore((state) => state.toggleDocumentCommentResolved)
 
-  const [titleDraft, setTitleDraft] = useState(document.title)
+  const [initialDraft] = useState(() => {
+    const journal = loadDocumentDraft(document.id, document.updatedAt)
+    if (!journal) return null
+    return {
+      title: journal.title.trim() || document.title,
+      content: journal.content ?? document.content,
+      plainText: journal.plainText ?? document.plainText,
+    }
+  })
+  const [titleDraft, setTitleDraft] = useState(initialDraft?.title ?? document.title)
   const [saveState, setSaveState] = useState<'saved' | 'saving'>('saved')
   const [deleteOpen, setDeleteOpen] = useState(false)
-  const [stats, setStats] = useState(() => getDocumentStats(document.plainText))
+  const [stats, setStats] = useState(() => getDocumentStats(initialDraft?.plainText ?? document.plainText))
 
   const pendingRef = useRef<{ content: JSONContent; plainText: string } | null>(null)
   const saveTimerRef = useRef<number | null>(null)
-  const titleDraftRef = useRef(document.title)
+  const titleTimerRef = useRef<number | null>(null)
+  const titleDraftRef = useRef(initialDraft?.title ?? document.title)
   const savedTitleRef = useRef(document.title)
   const mountedRef = useRef(true)
 
@@ -80,6 +99,28 @@ function DocumentEditor({ document }: { document: Document }) {
       .map((folder) => ({ value: folder, label: folder }))
   }, [documents, document.workspaceId, document.folder])
 
+  const persistTitle = useCallback(
+    (options: { silent?: boolean; revertIfEmpty?: boolean } = {}) => {
+      if (titleTimerRef.current !== null) {
+        window.clearTimeout(titleTimerRef.current)
+        titleTimerRef.current = null
+      }
+      const next = titleDraftRef.current.trim()
+      if (!next) {
+        if (options.revertIfEmpty) {
+          titleDraftRef.current = savedTitleRef.current
+          if (mountedRef.current) setTitleDraft(savedTitleRef.current)
+        }
+        return false
+      }
+      if (next === savedTitleRef.current) return false
+      savedTitleRef.current = next
+      updateDocument(document.id, { title: next }, { silent: options.silent })
+      return true
+    },
+    [document.id, updateDocument],
+  )
+
   const persistPending = useCallback(
     (updateIndicator = true) => {
       if (saveTimerRef.current !== null) {
@@ -96,6 +137,15 @@ function DocumentEditor({ document }: { document: Document }) {
     [document.id, updateDocument],
   )
 
+  const flushAll = useCallback(
+    (updateIndicator = true) => {
+      persistTitle({ silent: true })
+      persistPending(false)
+      if (updateIndicator && mountedRef.current) setSaveState('saved')
+    },
+    [persistPending, persistTitle],
+  )
+
   const handleEditorChange = useCallback(
     (content: JSONContent, plainText: string) => {
       pendingRef.current = { content, plainText }
@@ -104,50 +154,80 @@ function DocumentEditor({ document }: { document: Document }) {
         setSaveState('saving')
       }
       if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current)
-      saveTimerRef.current = window.setTimeout(() => persistPending(true), 650)
+      saveTimerRef.current = window.setTimeout(() => persistPending(true), BODY_AUTOSAVE_MS)
     },
     [persistPending],
   )
 
-  // Flush the latest draft when switching documents or leaving the editor.
+  // Flush the latest drafts when switching documents or leaving the editor, and
+  // apply a journaled draft when IndexedDB did not get to commit before a reload.
   useEffect(() => {
     mountedRef.current = true
-    return () => {
-      mountedRef.current = false
-      persistPending(false)
-      const nextTitle = titleDraftRef.current.trim()
+    if (initialDraft) {
+      const patch: { title?: string; content: JSONContent; plainText: string } = {
+        content: initialDraft.content,
+        plainText: initialDraft.plainText,
+      }
+      const nextTitle = initialDraft.title.trim()
       if (nextTitle && nextTitle !== savedTitleRef.current) {
         savedTitleRef.current = nextTitle
-        updateDocument(document.id, { title: nextTitle }, { silent: true })
+        patch.title = nextTitle
       }
+      updateDocument(document.id, patch, { silent: true })
+      clearDocumentDraft(document.id)
     }
-  }, [document.id, persistPending, updateDocument])
+    return () => {
+      mountedRef.current = false
+      flushAll(false)
+    }
+  }, [document.id, flushAll, initialDraft, updateDocument])
+
+  // A reload or tab close must not drop the last keystrokes that are still debounced.
+  // A synchronous journal covers the case where the async IndexedDB put is interrupted,
+  // and the snapshot is also saved directly because sibling pagehide listeners may run first.
+  useEffect(() => {
+    const flushBeforeExit = () => {
+      const liveDocument = useWorkNestStore.getState().data.documents.find((item) => item.id === document.id)
+      const pending = pendingRef.current
+      saveDocumentDraft({
+        documentId: document.id,
+        baseUpdatedAt: liveDocument?.updatedAt ?? document.updatedAt,
+        title: titleDraftRef.current,
+        content: pending?.content ?? liveDocument?.content ?? document.content,
+        plainText: pending?.plainText ?? liveDocument?.plainText ?? document.plainText,
+      })
+      flushAll(false)
+      const snapshot = useWorkNestStore.getState()
+      if (snapshot.currentUserId) void saveAppData(snapshot.data).catch(() => undefined)
+    }
+    const handleVisibility = () => {
+      if (window.document.visibilityState === 'hidden') flushBeforeExit()
+    }
+    window.addEventListener('pagehide', flushBeforeExit)
+    window.document.addEventListener('visibilitychange', handleVisibility)
+    return () => {
+      window.removeEventListener('pagehide', flushBeforeExit)
+      window.document.removeEventListener('visibilitychange', handleVisibility)
+    }
+  }, [document, flushAll])
 
   const commitTitle = () => {
-    const next = titleDraftRef.current.trim()
-    if (!next) {
-      titleDraftRef.current = savedTitleRef.current
-      setTitleDraft(savedTitleRef.current)
-      return
-    }
-    if (next !== savedTitleRef.current) {
-      savedTitleRef.current = next
-      updateDocument(document.id, { title: next })
-      setSaveState('saved')
-    }
+    persistTitle({ revertIfEmpty: true, silent: false })
+    setSaveState('saved')
   }
 
   const exportContent = (kind: 'markdown' | 'json') => {
     const content = pendingRef.current?.content ?? document.content
-    persistPending(true)
-    const baseName = slugify(document.title) || 'worknest-document'
+    const title = titleDraftRef.current.trim() || document.title
+    flushAll(true)
+    const baseName = slugify(title) || 'worknest-document'
     if (kind === 'markdown') {
-      const markdown = `# ${document.title}\n\n${richTextToMarkdown(content)}\n`
+      const markdown = `# ${title}\n\n${richTextToMarkdown(content)}\n`
       downloadTextFile(`${baseName}.md`, markdown, 'text/markdown;charset=utf-8')
     } else {
       downloadTextFile(
         `${baseName}.json`,
-        JSON.stringify({ format: 'worknest.document', version: 1, exportedAt: new Date().toISOString(), title: document.title, folder: document.folder, content }, null, 2),
+        JSON.stringify({ format: 'worknest.document', version: 1, exportedAt: new Date().toISOString(), title, folder: document.folder, content }, null, 2),
         'application/json;charset=utf-8',
       )
     }
@@ -155,7 +235,7 @@ function DocumentEditor({ document }: { document: Document }) {
   }
 
   const handleDelete = () => {
-    persistPending(false)
+    flushAll(false)
     const removed = deleteDocument(document.id)
     setDeleteOpen(false)
     navigate('/app/documents')
@@ -204,9 +284,16 @@ function DocumentEditor({ document }: { document: Document }) {
                 <input
                   value={titleDraft}
                   onChange={(event) => {
-                    titleDraftRef.current = event.target.value
-                    setTitleDraft(event.target.value)
+                    const nextTitle = event.target.value
+                    titleDraftRef.current = nextTitle
+                    setTitleDraft(nextTitle)
                     setSaveState('saving')
+                    if (titleTimerRef.current !== null) window.clearTimeout(titleTimerRef.current)
+                    titleTimerRef.current = window.setTimeout(() => {
+                      titleTimerRef.current = null
+                      persistTitle({ silent: true })
+                      if (mountedRef.current && titleDraftRef.current.trim()) setSaveState('saved')
+                    }, TITLE_AUTOSAVE_MS)
                   }}
                   onBlur={() => {
                     commitTitle()
@@ -218,8 +305,13 @@ function DocumentEditor({ document }: { document: Document }) {
                       event.currentTarget.blur()
                     }
                     if (event.key === 'Escape') {
+                      if (titleTimerRef.current !== null) {
+                        window.clearTimeout(titleTimerRef.current)
+                        titleTimerRef.current = null
+                      }
                       titleDraftRef.current = savedTitleRef.current
                       setTitleDraft(savedTitleRef.current)
+                      setSaveState('saved')
                       event.currentTarget.blur()
                     }
                   }}
@@ -244,7 +336,7 @@ function DocumentEditor({ document }: { document: Document }) {
                   variant="ghost"
                   size="icon-sm"
                   onClick={() => {
-                    persistPending(false)
+                    flushAll(false)
                     const id = duplicateDocument(document.id)
                     if (id) {
                       toast.success('Document duplicated')
@@ -298,7 +390,7 @@ function DocumentEditor({ document }: { document: Document }) {
               {project ? (
                 <Link
                   to={`/app/projects/${project.id}/overview`}
-                  className="inline-flex items-center gap-1.5 font-semibold transition-colors hover:text-ink"
+                  className="inline-flex min-h-6 items-center gap-1.5 rounded-[4px] py-0.5 font-semibold transition-colors hover:text-ink"
                 >
                   <span className="size-2 rounded-full" style={{ backgroundColor: project.color }} aria-hidden="true" />
                   {project.name}
@@ -317,7 +409,11 @@ function DocumentEditor({ document }: { document: Document }) {
           </header>
 
           <div className="px-5 py-6 sm:px-8 sm:py-8">
-            <TiptapEditor initialContent={document.content} onChange={handleEditorChange} documentTitle={document.title} />
+            <TiptapEditor
+              initialContent={initialDraft?.content ?? document.content}
+              onChange={handleEditorChange}
+              documentTitle={titleDraft || document.title}
+            />
           </div>
         </article>
 

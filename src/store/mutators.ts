@@ -23,7 +23,19 @@ import { createId, nowIso, truncate } from '@/lib/utils'
 import { getWhiteboardTemplate } from '@/data/whiteboardTemplates'
 import { getMindMapTemplate } from '@/data/mindmapTemplates'
 import { showBrowserNotification } from '@/lib/notifications/browser'
+import { loadPreferences } from '@/lib/persistence/localState'
 import type { WorkNestStore } from '@/store/types'
+
+const NOTIFICATION_PREFERENCE_KEY: Partial<
+  Record<AppNotification['type'], keyof AppNotificationPreferenceMap>
+> = {
+  assignment: 'assignments',
+  mention: 'mentions',
+  comment: 'comments',
+  deadline: 'deadlines',
+}
+
+type AppNotificationPreferenceMap = WorkNestStore['preferencesByUser'][string]['notifications']
 
 export type MutableState = Draft<WorkNestStore>
 
@@ -102,6 +114,9 @@ export function addNotification(
 ): AppNotification | null {
   const user = state.data.users.find((candidate) => candidate.id === input.userId)
   if (!user) return null
+  const preferences = state.preferencesByUser[input.userId] ?? loadPreferences(input.userId)
+  const preferenceKey = NOTIFICATION_PREFERENCE_KEY[input.type]
+  if (preferenceKey && preferences.notifications[preferenceKey] === false) return null
   if (input.dedupeKey) {
     const exists = state.data.notifications.some(
       (notification) => notification.userId === input.userId && notification.dedupeKey === input.dedupeKey,
@@ -125,11 +140,8 @@ export function addNotification(
     state.data.notifications.length = 600
   }
 
-  if (input.userId === state.currentUserId) {
-    const preferences = state.preferencesByUser[input.userId]
-    if (preferences?.notifications.browserPush) {
-      showBrowserNotification(input.title, input.message)
-    }
+  if (input.userId === state.currentUserId && preferences.notifications.browserPush) {
+    showBrowserNotification(input.title, input.message)
   }
   return notification
 }

@@ -103,6 +103,8 @@ function activePreferences(state: Pick<SessionSlice, 'currentUserId' | 'preferen
 export const createSessionSlice: StoreSlice<SessionSlice> = (set, get) => {
   const syncSession = () => persistSession(get())
   const syncTimer = () => persistTimer(get())
+  // Shared by concurrent callers (for example React StrictMode's double effect).
+  let hydratePromise: Promise<void> | null = null
 
   return {
     data: createSeedData(),
@@ -119,65 +121,71 @@ export const createSessionSlice: StoreSlice<SessionSlice> = (set, get) => {
     collaborationStatus: 'connecting',
     guidedTourDone: false,
 
-    hydrate: async () => {
-      if (get().hydrated) return
-      let recoveryNote: string | null = null
-      try {
-        const loaded = await loadStoredAppData()
-        recoveryNote = loaded.recoveryNote
-        const data = loaded.data ?? createSeedData()
-        const storedSession = loadSession()
-        const savedUser = storedSession
-          ? data.users.find((user) => user.id === storedSession.userId)
-          : undefined
-        let activeWorkspaceId: string | null = null
-        if (savedUser) {
-          const storedWorkspace = data.workspaces.find(
-            (workspace) =>
-              workspace.id === storedSession?.activeWorkspaceId &&
+    hydrate: () => {
+      if (get().hydrated) return Promise.resolve()
+      if (hydratePromise) return hydratePromise
+      hydratePromise = (async () => {
+        let recoveryNote: string | null = null
+        try {
+          const loaded = await loadStoredAppData()
+          recoveryNote = loaded.recoveryNote
+          const data = loaded.data ?? createSeedData()
+          const storedSession = loadSession()
+          const savedUser = storedSession
+            ? data.users.find((user) => user.id === storedSession.userId)
+            : undefined
+          let activeWorkspaceId: string | null = null
+          if (savedUser) {
+            const storedWorkspace = data.workspaces.find(
+              (workspace) =>
+                workspace.id === storedSession?.activeWorkspaceId &&
+                workspace.members.some((member) => member.userId === savedUser.id),
+            )
+            const fallbackWorkspace = data.workspaces.find((workspace) =>
               workspace.members.some((member) => member.userId === savedUser.id),
-          )
-          const fallbackWorkspace = data.workspaces.find((workspace) =>
-            workspace.members.some((member) => member.userId === savedUser.id),
-          )
-          activeWorkspaceId = storedWorkspace?.id ?? fallbackWorkspace?.id ?? null
-          if (savedUser.isGuest && !activeWorkspaceId && data.workspaces[0]) {
-            data.workspaces[0].members.push({
-              userId: savedUser.id,
-              role: 'Guest',
-              joinedAt: nowIso(),
-            })
-            activeWorkspaceId = data.workspaces[0].id
+            )
+            activeWorkspaceId = storedWorkspace?.id ?? fallbackWorkspace?.id ?? null
+            if (savedUser.isGuest && !activeWorkspaceId && data.workspaces[0]) {
+              data.workspaces[0].members.push({
+                userId: savedUser.id,
+                role: 'Guest',
+                joinedAt: nowIso(),
+              })
+              activeWorkspaceId = data.workspaces[0].id
+            }
           }
-        }
-        const preferences = savedUser ? loadPreferences(savedUser.id) : null
-        if (preferences) applyAppearanceToDocument(preferences)
-        const timer = savedUser ? loadTimer(savedUser.id) : null
+          const preferences = savedUser ? loadPreferences(savedUser.id) : null
+          if (preferences) applyAppearanceToDocument(preferences)
+          const timer = savedUser ? loadTimer(savedUser.id) : null
 
-        set((state) => {
-          state.data = data
-          state.hydrated = true
-          state.hydrationError = recoveryNote
-          state.storageStatus = 'saved'
-          state.storageError = null
-          state.lastSavedAt = loaded.savedAt
-          state.currentUserId = savedUser?.id ?? null
-          state.activeWorkspaceId = activeWorkspaceId
-          state.preferencesByUser = savedUser && preferences ? { [savedUser.id]: preferences } : {}
-          state.timer = timer
-          state.guidedTourDone = storedSession?.guidedTourDone ?? false
-        })
-        if (savedUser) get().refreshDeadlineNotifications()
-      } catch (error) {
-        recoveryNote = describeStorageError(error)
-        set((state) => {
-          state.data = createSeedData()
-          state.hydrated = true
-          state.hydrationError = recoveryNote
-          state.storageStatus = 'error'
-          state.storageError = recoveryNote
-        })
-      }
+          set((state) => {
+            state.data = data
+            state.hydrated = true
+            state.hydrationError = recoveryNote
+            state.storageStatus = 'saved'
+            state.storageError = null
+            state.lastSavedAt = loaded.savedAt
+            state.currentUserId = savedUser?.id ?? null
+            state.activeWorkspaceId = activeWorkspaceId
+            state.preferencesByUser = savedUser && preferences ? { [savedUser.id]: preferences } : {}
+            state.timer = timer
+            state.guidedTourDone = storedSession?.guidedTourDone ?? false
+          })
+          if (savedUser) get().refreshDeadlineNotifications()
+        } catch (error) {
+          recoveryNote = describeStorageError(error)
+          set((state) => {
+            state.data = createSeedData()
+            state.hydrated = true
+            state.hydrationError = recoveryNote
+            state.storageStatus = 'error'
+            state.storageError = recoveryNote
+          })
+        }
+      })().finally(() => {
+        hydratePromise = null
+      })
+      return hydratePromise
     },
 
     applyRemoteSnapshot: (data) => {

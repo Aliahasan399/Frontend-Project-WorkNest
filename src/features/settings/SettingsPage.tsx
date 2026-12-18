@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Bell,
@@ -45,8 +45,14 @@ import {
   getBrowserNotificationPermission,
   requestBrowserNotificationPermission,
 } from '@/lib/notifications/browser'
+import {
+  deleteStoredCopy,
+  getStoredCopy,
+  listStoredCopies,
+  type StoredCopyInfo,
+} from '@/lib/persistence/db'
 import { parseWorkspaceBundle } from '@/lib/validation/schemas'
-import { cn, formatDateTime, formatRelativeTime, getInitials } from '@/lib/utils'
+import { cn, downloadTextFile, formatDateTime, formatRelativeTime, getInitials } from '@/lib/utils'
 
 type SettingsTab = 'profile' | 'appearance' | 'productivity' | 'notifications' | 'workspace' | 'data'
 const TAB_IDS: SettingsTab[] = ['profile', 'appearance', 'productivity', 'notifications', 'workspace', 'data']
@@ -437,7 +443,7 @@ function NotificationSettings() {
 
   return (
     <div className="space-y-5">
-      <SettingsCard title="In-app notifications" description="These preferences are stored per demo profile in this browser. Notifications are generated locally by your own actions and seeded demo data.">
+      <SettingsCard title="In-app notifications" description="These preferences are stored per demo profile in this browser. Turning a category off stops new notifications of that type; earlier notifications stay in your history.">
         <ul className="divide-y divide-line">
           {rows.map((row) => (
             <li key={row.key} className="flex items-start justify-between gap-4 py-3.5 first:pt-0 last:pb-0">
@@ -571,10 +577,57 @@ function DataSettings() {
   const importWorkspaceBundle = useWorkNestStore((state) => state.importWorkspaceBundle)
   const resetDemoData = useWorkNestStore((state) => state.resetDemoData)
   const clearAllLocalData = useWorkNestStore((state) => state.clearAllLocalData)
+  const hydrationError = useWorkNestStore((state) => state.hydrationError)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [importError, setImportError] = useState<string | null>(null)
   const [resetOpen, setResetOpen] = useState(false)
   const [clearOpen, setClearOpen] = useState(false)
+  const [copies, setCopies] = useState<StoredCopyInfo[]>([])
+  const [copiesLoading, setCopiesLoading] = useState(true)
+
+  const refreshCopies = useCallback(async () => {
+    try {
+      setCopies(await listStoredCopies())
+    } catch {
+      setCopies([])
+    } finally {
+      setCopiesLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void refreshCopies()
+  }, [refreshCopies])
+
+  const handleDownloadCopy = async (copy: StoredCopyInfo) => {
+    try {
+      const record = await getStoredCopy(copy.key)
+      if (!record) {
+        toast.error('That copy is no longer available.')
+        await refreshCopies()
+        return
+      }
+      const stamp = copy.savedAt.replace(/[:.]/g, '-')
+      downloadTextFile(
+        `worknest-${copy.kind}-copy-${stamp}.json`,
+        JSON.stringify(record.data, null, 2),
+        'application/json;charset=utf-8',
+      )
+      toast.success(`${copy.kind === 'conflict' ? 'Conflict' : 'Recovery'} copy downloaded`)
+    } catch {
+      toast.error('Could not export that copy.')
+    }
+  }
+
+  const handleDeleteCopy = async (copy: StoredCopyInfo) => {
+    try {
+      await deleteStoredCopy(copy.key)
+      toast.success('Stored copy removed')
+      await refreshCopies()
+    } catch {
+      toast.error('Could not remove that copy.')
+    }
+  }
 
   const counts = useMemo(
     () => [
@@ -681,6 +734,65 @@ function DataSettings() {
           <p className="mt-3 text-[0.68rem] leading-relaxed text-faint">
             Imports are validated with a strict schema before touching state: unknown structures, oversized arrays, unsafe colours or invalid dates are rejected. Whiteboard JSON, SVG and PNG plus document exports live inside their editors.
           </p>
+        )}
+      </SettingsCard>
+
+      <SettingsCard
+        title="Recovery & conflict copies"
+        description="Stored in this browser only. A recovery copy is kept when saved data fails validation; a conflict copy is kept when another tab syncs before your latest local edit is broadcast."
+      >
+        {hydrationError ? (
+          <p role="status" className="mb-3 rounded-[10px] border border-[color-mix(in_srgb,var(--wn-warning)_35%,var(--wn-line))] bg-warning-soft px-3.5 py-2.5 text-xs leading-relaxed text-ink-soft">
+            <strong className="font-bold text-warning">Recovery note:</strong> {hydrationError}
+          </p>
+        ) : null}
+        {copiesLoading ? (
+          <p className="text-xs text-faint">Checking for stored copies…</p>
+        ) : copies.length === 0 ? (
+          <p className="text-xs leading-relaxed text-faint">
+            No recovery or conflict copies are stored. That is normal when every save succeeds and only one tab edits at a time.
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {copies.map((copy) => (
+              <li
+                key={copy.key}
+                className="flex flex-col gap-2.5 rounded-[11px] border border-line bg-surface px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <p className="flex flex-wrap items-center gap-2 text-xs font-bold text-ink">
+                    <Badge tone={copy.kind === 'conflict' ? 'warning' : 'outline'}>
+                      {copy.kind === 'conflict' ? 'Conflict copy' : 'Recovery copy'}
+                    </Badge>
+                    <span>{formatDateTime(copy.savedAt)}</span>
+                  </p>
+                  <p className="mt-1 text-[0.68rem] text-faint">
+                    {formatRelativeTime(copy.savedAt)} · {(copy.bytes / 1024).toFixed(1)} kB · schema v{copy.schemaVersion}
+                  </p>
+                </div>
+                <div className="flex shrink-0 flex-wrap gap-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void handleDownloadCopy(copy)}
+                    aria-label={`Download ${copy.kind} copy from ${formatDateTime(copy.savedAt)}`}
+                  >
+                    <Download className="size-3.5" aria-hidden="true" />
+                    Download
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => void handleDeleteCopy(copy)}
+                    aria-label={`Delete ${copy.kind} copy from ${formatDateTime(copy.savedAt)}`}
+                  >
+                    <Trash2 className="size-3.5" aria-hidden="true" />
+                    Delete
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
       </SettingsCard>
 

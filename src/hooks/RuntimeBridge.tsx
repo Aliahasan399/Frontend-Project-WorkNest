@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
 import { getRemainingSeconds } from '@/lib/domain/focus'
 import { getCollaborationProvider } from '@/lib/collaboration'
 import { parseAppData } from '@/lib/validation/schemas'
-import { describeStorageError, saveAppData } from '@/lib/persistence/db'
+import { describeStorageError, saveAppData, saveConflictCopy } from '@/lib/persistence/db'
 import { applyAppearanceToDocument } from '@/lib/persistence/localState'
 import { useWorkNestStore } from '@/store/worknestStore'
 import type { AppData } from '@/types/domain'
@@ -15,9 +16,17 @@ import type { AppData } from '@/types/domain'
  */
 export function RuntimeBridge() {
   const location = useLocation()
+  const navigate = useNavigate()
   const hydrated = useWorkNestStore((state) => state.hydrated)
   const currentUserId = useWorkNestStore((state) => state.currentUserId)
   const remoteDataRef = useRef<AppData | null>(null)
+  const unbroadcastLocalRef = useRef<AppData | null>(null)
+  const broadcastTimerRef = useRef<number | null>(null)
+  const navigateRef = useRef(navigate)
+
+  useEffect(() => {
+    navigateRef.current = navigate
+  }, [navigate])
 
   useEffect(() => {
     void useWorkNestStore.getState().hydrate()
@@ -35,6 +44,23 @@ export function RuntimeBridge() {
         const parsed = parseAppData(raw)
         if (!parsed.success || !parsed.data) return
         const data = parsed.data as unknown as AppData
+        // A remote snapshot supersedes any local edit that has not been broadcast yet.
+        if (broadcastTimerRef.current !== null) {
+          window.clearTimeout(broadcastTimerRef.current)
+          broadcastTimerRef.current = null
+        }
+        const overwrittenLocal = unbroadcastLocalRef.current
+        unbroadcastLocalRef.current = null
+        if (overwrittenLocal && overwrittenLocal !== data) {
+          void saveConflictCopy(overwrittenLocal)
+            .then(() => {
+              toast.warning('Another tab synced before your last change', {
+                description: 'Your overwritten local snapshot was saved as a conflict copy in Settings → Data.',
+                action: { label: 'View copies', onClick: () => navigateRef.current('/app/settings?tab=data') },
+              })
+            })
+            .catch(() => undefined)
+        }
         remoteDataRef.current = data
         useWorkNestStore.getState().applyRemoteSnapshot(data)
       },
@@ -50,7 +76,6 @@ export function RuntimeBridge() {
   useEffect(() => {
     if (!hydrated) return
     let lastData = useWorkNestStore.getState().data
-    let broadcastTimer: number | null = null
     let saveGeneration = 0
     let dirty = false
 
@@ -83,10 +108,12 @@ export function RuntimeBridge() {
     }
 
     const scheduleBroadcast = () => {
-      if (broadcastTimer !== null) window.clearTimeout(broadcastTimer)
-      broadcastTimer = window.setTimeout(() => {
+      if (broadcastTimerRef.current !== null) window.clearTimeout(broadcastTimerRef.current)
+      broadcastTimerRef.current = window.setTimeout(() => {
+        broadcastTimerRef.current = null
         const snapshot = useWorkNestStore.getState()
         if (snapshot.currentUserId) getCollaborationProvider().publishSnapshot(snapshot.data)
+        unbroadcastLocalRef.current = null
       }, 90)
     }
 
@@ -109,6 +136,7 @@ export function RuntimeBridge() {
         return
       }
       scheduleSave()
+      unbroadcastLocalRef.current = state.data
       scheduleBroadcast()
     })
 
@@ -126,7 +154,10 @@ export function RuntimeBridge() {
       unsubscribe()
       window.removeEventListener('pagehide', flushOnPageHide)
       document.removeEventListener('visibilitychange', flushOnVisibility)
-      if (broadcastTimer !== null) window.clearTimeout(broadcastTimer)
+      if (broadcastTimerRef.current !== null) {
+        window.clearTimeout(broadcastTimerRef.current)
+        broadcastTimerRef.current = null
+      }
     }
   }, [hydrated])
 

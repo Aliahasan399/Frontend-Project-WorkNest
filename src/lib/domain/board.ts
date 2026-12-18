@@ -228,6 +228,36 @@ export function nextElementIndex(elements: BoardElement[]): string[] {
   return elements.map((element) => element.id)
 }
 
+function valuesEqual(a: unknown, b: unknown): boolean {
+  if (Object.is(a, b)) return true
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false
+    for (let index = 0; index < a.length; index += 1) {
+      if (!valuesEqual(a[index], b[index])) return false
+    }
+    return true
+  }
+  const aKeys = Object.keys(a)
+  const bKeys = Object.keys(b)
+  if (aKeys.length !== bKeys.length) return false
+  for (const key of aKeys) {
+    if (!Object.prototype.hasOwnProperty.call(b, key)) return false
+    if (!valuesEqual((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key])) return false
+  }
+  return true
+}
+
+/** Structural equality that short-circuits on identical element references. */
+export function areBoardElementsEqual(a: BoardElement[], b: BoardElement[]): boolean {
+  if (a === b) return true
+  if (a.length !== b.length) return false
+  for (let index = 0; index < a.length; index += 1) {
+    if (!valuesEqual(a[index], b[index])) return false
+  }
+  return true
+}
+
 export function findAttachedElementId(target: Element | null): string | null {
   if (!(target instanceof Element)) return null
   const holder = target.closest('[data-board-element-id]')

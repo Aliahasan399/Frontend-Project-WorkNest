@@ -156,16 +156,52 @@ export const WhiteboardCanvas = forwardRef<WhiteboardCanvasHandle, WhiteboardCan
 
   const [previewElements, setPreviewElements] = useState<BoardElement[] | null>(null)
   const previewRef = useRef<BoardElement[] | null>(null)
-  const updatePreview = (next: BoardElement[] | null) => {
+  const previewFrameRef = useRef<number | null>(null)
+  const updatePreview = useCallback((next: BoardElement[] | null) => {
     previewRef.current = next
-    setPreviewElements(next)
-  }
+    if (next === null) {
+      if (previewFrameRef.current !== null) {
+        cancelAnimationFrame(previewFrameRef.current)
+        previewFrameRef.current = null
+      }
+      setPreviewElements(null)
+      return
+    }
+    if (previewFrameRef.current === null) {
+      previewFrameRef.current = requestAnimationFrame(() => {
+        previewFrameRef.current = null
+        setPreviewElements(previewRef.current)
+      })
+    }
+  }, [])
   const [draft, setDraft] = useState<DraftState | null>(null)
   const draftRef = useRef<DraftState | null>(null)
-  const updateDraft = (next: DraftState | null) => {
+  const draftFrameRef = useRef<number | null>(null)
+  const updateDraft = useCallback((next: DraftState | null) => {
     draftRef.current = next
-    setDraft(next)
-  }
+    if (next === null) {
+      if (draftFrameRef.current !== null) {
+        cancelAnimationFrame(draftFrameRef.current)
+        draftFrameRef.current = null
+      }
+      setDraft(null)
+      return
+    }
+    if (draftFrameRef.current === null) {
+      draftFrameRef.current = requestAnimationFrame(() => {
+        draftFrameRef.current = null
+        setDraft(draftRef.current)
+      })
+    }
+  }, [])
+
+  useEffect(
+    () => () => {
+      if (previewFrameRef.current !== null) cancelAnimationFrame(previewFrameRef.current)
+      if (draftFrameRef.current !== null) cancelAnimationFrame(draftFrameRef.current)
+    },
+    [],
+  )
 
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null)
   const editingRef = useRef<{ id: string; text: string } | null>(null)
@@ -784,8 +820,14 @@ export const WhiteboardCanvas = forwardRef<WhiteboardCanvasHandle, WhiteboardCan
       onPointerLeave={handlePointerLeave}
       onDoubleClick={handleDoubleClick}
       onContextMenu={(event) => event.preventDefault()}
+      role="region"
       aria-label={`Whiteboard canvas: ${board.title}`}
+      aria-describedby="whiteboard-canvas-help"
     >
+      <span id="whiteboard-canvas-help" className="sr-only">
+        Use the board toolbar to choose a tool, then draw on the canvas. Selected elements can be moved, resized and
+        edited from the floating toolbar.
+      </span>
       <div
         className="absolute left-0 top-0 origin-top-left"
         style={{ transform: `translate(${viewport.x}px, ${viewport.y}px) scale(${viewport.scale})` }}
