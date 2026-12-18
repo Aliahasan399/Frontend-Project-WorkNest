@@ -100,15 +100,17 @@ export function TaskDetailPanel() {
   const [assigneeOpen, setAssigneeOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
+  const taskId = task?.id
   useEffect(() => {
-    if (!task) return
-    setTitleDraft(task.title)
-    setDescriptionDraft(task.description)
+    if (!taskId) return
+    const current = useWorkNestStore.getState().data.tasks.find((item) => item.id === taskId)
+    setTitleDraft(current?.title ?? '')
+    setDescriptionDraft(current?.description ?? '')
     setLabelDraft('')
     setSubtaskDraft('')
     setSubtaskError(null)
     setAssigneeOpen(false)
-  }, [task?.id])
+  }, [taskId])
 
   useEffect(() => {
     if (taskDetailId && !task) closeTask()

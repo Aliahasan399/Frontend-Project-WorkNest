@@ -269,11 +269,11 @@ export function CommandPalette() {
     }
   }
 
-  let flatIndex = -1
-  const renderedGroups = visibleItems.reduce<ResultGroup[]>((order, item) => {
+  const groupOrder = visibleItems.reduce<ResultGroup[]>((order, item) => {
     if (!order.includes(item.group)) order.push(item.group)
     return order
   }, [])
+  const itemIndex = new Map(visibleItems.map((item, index) => [item.id, index]))
 
   return (
     <Modal
@@ -331,7 +331,7 @@ export function CommandPalette() {
             className="border-0 bg-transparent"
           />
         ) : (
-          renderedGroups.map((group) => {
+          groupOrder.map((group) => {
             const groupItems = visibleItems.filter((item) => item.group === group)
             if (groupItems.length === 0) return null
             return (
@@ -342,8 +342,7 @@ export function CommandPalette() {
                 </p>
                 <div className="space-y-0.5">
                   {groupItems.map((item) => {
-                    flatIndex += 1
-                    const index = flatIndex
+                    const index = itemIndex.get(item.id) ?? 0
                     const active = index === activeOptionIndex
                     const optionId = `command-option-${item.id.replace(/[^a-zA-Z0-9_-]/g, '-')}`
                     return (

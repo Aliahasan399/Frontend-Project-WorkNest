@@ -32,7 +32,8 @@ function MentionText({ body, members }: { body: string; members: User[] }) {
       .sort((a, b) => b.length - a.length)
       .map(escapeRegExp)
     if (tokens.length === 0) return null
-    return new RegExp(`(@(?:${tokens.join('|')}))\\b`, 'gi')
+    // `split` handles every occurrence even without the global flag, so `test` is side-effect free.
+    return new RegExp(`(@(?:${tokens.join('|')}))\\b`, 'i')
   }, [members])
 
   if (!pattern) return <>{body}</>
@@ -40,7 +41,6 @@ function MentionText({ body, members }: { body: string; members: User[] }) {
   return (
     <>
       {parts.map((part, index) => {
-        pattern.lastIndex = 0
         return pattern.test(part) ? (
           <span key={`${part}-${index}`} className="rounded-[4px] bg-accent-soft px-1 py-0.5 font-semibold text-accent-ink">
             {part}
