@@ -76,6 +76,7 @@ test.describe('axe-core accessibility regression smoke', () => {
     await expectNoAxeViolations(page, 'settings dark theme')
 
     await page.goto('/app')
+    await expect(page.locator('main h1')).toContainText('Alex')
     await page.keyboard.press('Control+k')
     await expect(page.getByRole('combobox', { name: /Search or run a command/i })).toBeVisible()
     await expectNoAxeViolations(page, 'command palette')
