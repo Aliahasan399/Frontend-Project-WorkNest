@@ -182,7 +182,7 @@ First E2E run needs Chromium: `npx playwright install chromium`.
 | --- | --- | --- |
 | TypeScript | `npm run typecheck` | Passed — 0 errors |
 | Lint | `npm run lint` | Passed — 0 errors (advisory React Compiler-style warnings remain) |
-| Unit + component tests | `npm test` | **47 passed** across 6 files |
+| Unit + component tests | `npm test` | **48 passed** across 6 files (includes a seed-wide unique identifier check) |
 | End-to-end tests | `npx playwright test` | **11 passed** (7 product journeys + 4 responsive/accessibility checks) |
 | Production build | `npm run build` | Succeeded (`dist/` generated; heavy routes are lazy-loaded, the entry chunk is ~1.15 MB / 355 KB gzip) |
 | Browser QA | ego-browser + Playwright Chromium | Welcome, dashboard, project board, calendar, documents, whiteboard, mind map, focus, settings and mobile dashboard reviewed in a real browser |

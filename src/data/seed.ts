@@ -2072,7 +2072,7 @@ function recentCompletionDays(count: number, userId: string, workspaceId: string
     const completed = dayAt(startDaysAgo + daysAgo, index % 2 === 0 ? 11 : 16, 20)
     const start = new Date(completed.getTime() - durationMinutes * 60 * 1000)
     sessions.push({
-      id: `fs-${userId}-${index + 1}`,
+      id: `fs-${userId}-${workspaceId}-${projectId}-${index + 1}`,
       userId,
       workspaceId,
       projectId,

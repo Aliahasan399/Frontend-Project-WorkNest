@@ -12,6 +12,26 @@ describe('validation schemas', () => {
     expect(result.data?.tasks.length).toBeGreaterThan(30)
   })
 
+  it('keeps every top-level fixture identifier unique across seed data', () => {
+    const data = createSeedData()
+    const ids = [
+      ...data.users,
+      ...data.workspaces,
+      ...data.projects,
+      ...data.tasks,
+      ...data.documents,
+      ...data.whiteboards,
+      ...data.mindMaps,
+      ...data.notifications,
+      ...data.activities,
+      ...data.events,
+      ...data.habits,
+      ...data.focusSessions,
+      ...data.captures,
+    ].map((item) => item.id)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+
   it('rejects invalid priorities, schemas and unsafe shapes', () => {
     const data = createSeedData() as unknown as { tasks: Array<Record<string, unknown>> }
     data.tasks[0].priority = 'whenever'
