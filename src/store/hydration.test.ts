@@ -44,8 +44,9 @@ describe('store hydration', () => {
 
     const first = useWorkNestStore.getState().hydrate()
     const second = useWorkNestStore.getState().hydrate()
-    expect(dbMocks.loadStoredAppData).toHaveBeenCalledTimes(1)
     expect(second).toBe(first)
+    // The persistence module is loaded on demand, so the read is issued after the import resolves.
+    await vi.waitFor(() => expect(dbMocks.loadStoredAppData).toHaveBeenCalledTimes(1))
 
     const seeded = createSeedData()
     resolveLoad({ data: seeded, savedAt: '2026-12-18T00:00:00.000Z', recoveryNote: null })

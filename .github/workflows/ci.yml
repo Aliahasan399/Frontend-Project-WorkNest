@@ -2,8 +2,12 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - phase-2/engineering-quality
+      - phase-3/production-release
   pull_request:
+  workflow_dispatch:
 
 jobs:
   verify:
@@ -22,3 +26,10 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - run: npm run build
+      - name: Verify build artifacts
+        run: |
+          test -f dist/index.html
+          test -f dist/_redirects
+          test -f dist/sw.js
+          test -f dist/og-cover.png
+          ! grep -q '__WORKNEST_' dist/sw.js
