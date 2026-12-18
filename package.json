@@ -17,6 +17,8 @@
     "audit:a11y": "node scripts/axe-audit.mjs",
     "audit:lighthouse:mobile": "lighthouse http://127.0.0.1:4173 --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=docs/phase-2/lighthouse-mobile.json --chrome-flags=\"--headless=new\"",
     "audit:lighthouse:desktop": "lighthouse http://127.0.0.1:4173 --preset=desktop --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=docs/phase-2/lighthouse-desktop.json --chrome-flags=\"--headless=new\"",
+    "verify:sw-update": "node scripts/verify-sw-update.mjs",
+    "generate:brand-assets": "node scripts/generate-brand-assets.mjs",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build"
   },
   "dependencies": {
