@@ -38,7 +38,7 @@ test.describe('WorkNest journeys', () => {
 
     await page.getByRole('button', { name: /Switch workspace\. Current: University Project/ }).click()
     await page.getByRole('menuitem', { name: /Development Team/ }).click()
-    await page.getByRole('link', { name: 'Open project Website Redesign' }).click()
+    await page.getByRole('link', { name: /Website Redesign/ }).first().click()
     await page.waitForURL('**/app/projects/p-web/overview')
     await expect(page.getByRole('heading', { name: 'Website Redesign', level: 1 })).toBeVisible()
     await page.getByRole('link', { name: 'Board', exact: true }).click()

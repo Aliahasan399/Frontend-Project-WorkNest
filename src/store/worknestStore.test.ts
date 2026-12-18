@@ -229,11 +229,62 @@ describe('productivity and collaboration actions', () => {
     expect(store().data.notifications.some((n) => n.id === first.id)).toBe(false)
   })
 
+  it('filters new in-app notifications by the recipient profile preferences', () => {
+    const sarahPrefs = {
+      ...DEFAULT_PREFERENCES,
+      notifications: {
+        ...DEFAULT_PREFERENCES.notifications,
+        assignments: false,
+        mentions: false,
+        comments: false,
+      },
+    }
+    useWorkNestStore.setState({
+      preferencesByUser: { ...store().preferencesByUser, 'u-sarah': sarahPrefs },
+    })
+    const countFor = (type: string) =>
+      store().data.notifications.filter((item) => item.userId === 'u-sarah' && item.type === type).length
+    const assignmentsBefore = countFor('assignment')
+    const mentionsBefore = countFor('mention')
+    const commentsBefore = countFor('comment')
+
+    const taskId = store().createTask({
+      projectId: 'p-web',
+      title: 'Preference-aware assignment',
+      assigneeIds: ['u-sarah'],
+    })!
+    expect(countFor('assignment')).toBe(assignmentsBefore)
+
+    store().addTaskComment(taskId, 'Quiet comment without a mention', null)
+    expect(countFor('comment')).toBe(commentsBefore)
+
+    store().addTaskComment(taskId, 'Please review @Sarah Chen', null)
+    expect(countFor('mention')).toBe(mentionsBefore)
+
+    useWorkNestStore.setState({
+      preferencesByUser: {
+        ...store().preferencesByUser,
+        'u-sarah': { ...DEFAULT_PREFERENCES, notifications: { ...DEFAULT_PREFERENCES.notifications } },
+      },
+    })
+    store().createTask({ projectId: 'p-web', title: 'Assignment notifications on', assigneeIds: ['u-sarah'] })
+    expect(countFor('assignment')).toBe(assignmentsBefore + 1)
+  })
+
   it('runs the focus timer across pause, resume, completion and break', () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date('2026-12-17T09:00:00.000Z'))
     try {
       resetStore()
+      // Seed sessions are relative to the real clock, so clear Alex's history to make
+      // the expected short-break cycle deterministic at any time of day.
+      const seeded = store().data
+      useWorkNestStore.setState({
+        data: {
+          ...seeded,
+          focusSessions: seeded.focusSessions.filter((session) => session.userId !== 'u-alex'),
+        },
+      })
       store().startTimer()
       expect(store().timer?.isRunning).toBe(true)
       vi.advanceTimersByTime(5 * 60 * 1000)
