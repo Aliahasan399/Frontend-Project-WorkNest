@@ -4,7 +4,8 @@ import { toast } from 'sonner'
 import { getRemainingSeconds } from '@/lib/domain/focus'
 import { getCollaborationProvider } from '@/lib/collaboration'
 import { parseAppData } from '@/lib/validation/schemas'
-import { describeStorageError, saveAppData, saveConflictCopy } from '@/lib/persistence/db'
+import { describeStorageError } from '@/lib/persistence/errors'
+import { getLoadedPersistenceDb, loadPersistenceDb } from '@/lib/persistence/dbClient'
 import { applyAppearanceToDocument } from '@/lib/persistence/localState'
 import { useWorkNestStore } from '@/store/worknestStore'
 import type { AppData } from '@/types/domain'
@@ -52,7 +53,8 @@ export function RuntimeBridge() {
         const overwrittenLocal = unbroadcastLocalRef.current
         unbroadcastLocalRef.current = null
         if (overwrittenLocal && overwrittenLocal !== data) {
-          void saveConflictCopy(overwrittenLocal)
+          void loadPersistenceDb()
+            .then(({ saveConflictCopy }) => saveConflictCopy(overwrittenLocal))
             .then(() => {
               toast.warning('Another tab synced before your last change', {
                 description: 'Your overwritten local snapshot was saved as a conflict copy in Settings → Data.',
@@ -67,7 +69,16 @@ export function RuntimeBridge() {
       onPeers: (peers) => useWorkNestStore.getState().setPeers(peers),
       onStatus: (status) => useWorkNestStore.getState().setCollaborationStatus(status),
     })
-    return () => provider.disconnect()
+    // A non-bfcache pagehide (tab close or reload) announces leave immediately so other tabs
+    // remove this peer without waiting for the 14-second heartbeat expiry.
+    const handlePageHide = (event: PageTransitionEvent) => {
+      if (!event.persisted) provider.disconnect()
+    }
+    window.addEventListener('pagehide', handlePageHide)
+    return () => {
+      window.removeEventListener('pagehide', handlePageHide)
+      provider.disconnect()
+    }
   }, [])
 
   // Persist local edits to IndexedDB and broadcast them to other tabs.
@@ -85,6 +96,7 @@ export function RuntimeBridge() {
       dirty = false
       useWorkNestStore.getState().setPersistenceState('saving')
       try {
+        const { saveAppData } = await loadPersistenceDb()
         const savedAt = await saveAppData(data)
         if (generation === saveGeneration) {
           useWorkNestStore.getState().setPersistenceState('saved', savedAt)
@@ -142,7 +154,15 @@ export function RuntimeBridge() {
 
     const flushOnPageHide = () => {
       const snapshot = useWorkNestStore.getState()
-      if (dirty && snapshot.currentUserId) void saveAppData(snapshot.data).catch(() => undefined)
+      if (!dirty || !snapshot.currentUserId) return
+      const loaded = getLoadedPersistenceDb()
+      if (loaded) {
+        void loaded.saveAppData(snapshot.data).catch(() => undefined)
+      } else {
+        void loadPersistenceDb()
+          .then(({ saveAppData }) => saveAppData(snapshot.data))
+          .catch(() => undefined)
+      }
     }
     const flushOnVisibility = () => {
       if (document.visibilityState === 'hidden') flushOnPageHide()

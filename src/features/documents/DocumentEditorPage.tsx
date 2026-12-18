@@ -36,7 +36,7 @@ import {
   loadDocumentDraft,
   saveDocumentDraft,
 } from '@/lib/persistence/localState'
-import { saveAppData } from '@/lib/persistence/db'
+import { getLoadedPersistenceDb, loadPersistenceDb } from '@/lib/persistence/dbClient'
 import { cn, downloadTextFile, formatRelativeTime, slugify } from '@/lib/utils'
 
 const TITLE_AUTOSAVE_MS = 500
@@ -198,7 +198,16 @@ function DocumentEditor({ document }: { document: Document }) {
       })
       flushAll(false)
       const snapshot = useWorkNestStore.getState()
-      if (snapshot.currentUserId) void saveAppData(snapshot.data).catch(() => undefined)
+      if (snapshot.currentUserId) {
+        const loaded = getLoadedPersistenceDb()
+        if (loaded) {
+          void loaded.saveAppData(snapshot.data).catch(() => undefined)
+        } else {
+          void loadPersistenceDb()
+            .then(({ saveAppData }) => saveAppData(snapshot.data))
+            .catch(() => undefined)
+        }
+      }
     }
     const handleVisibility = () => {
       if (window.document.visibilityState === 'hidden') flushBeforeExit()

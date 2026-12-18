@@ -87,9 +87,14 @@ export default function FocusPage() {
   const circumference = 2 * Math.PI * radius
   const offset = circumference * (1 - Math.min(1, Math.max(0, progress)))
   const modeMeta = FOCUS_MODE_META[timer.mode]
-  const isPaused = !timer.isRunning && timer.remainingSeconds < timer.durationSeconds
+  // A pause during the first second still has remainingSeconds === durationSeconds,
+  // so use the persisted start marker to distinguish a freshly paused session from idle.
+  const isPaused =
+    !timer.isRunning &&
+    timer.remainingSeconds > 0 &&
+    (timer.remainingSeconds < timer.durationSeconds || timer.sessionStartedAt !== null)
   const durationMinutes = Math.round(timer.durationSeconds / 60)
-  const canEditDuration = !timer.isRunning && timer.remainingSeconds === timer.durationSeconds
+  const canEditDuration = !timer.isRunning && !isPaused
 
   const handlePrimary = () => {
     if (timer.isRunning) {
@@ -198,11 +203,11 @@ export default function FocusPage() {
                 {timer.isRunning ? <Pause className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
                 {timer.isRunning ? 'Pause' : isPaused ? 'Resume' : timer.mode === 'focus' ? 'Start focus' : 'Start break'}
               </Button>
-              <Button variant="secondary" size="lg" onClick={resetTimer} disabled={remaining === timer.durationSeconds && !timer.isRunning}>
+              <Button variant="secondary" size="lg" onClick={resetTimer} disabled={!timer.isRunning && !isPaused}>
                 <RotateCcw className="size-4" aria-hidden="true" />
                 Reset
               </Button>
-              <Button variant="ghost" size="lg" onClick={handleFinish} disabled={remaining === timer.durationSeconds && !timer.isRunning}>
+              <Button variant="ghost" size="lg" onClick={handleFinish} disabled={!timer.isRunning && !isPaused}>
                 <SkipForward className="size-4" aria-hidden="true" />
                 Finish now
               </Button>

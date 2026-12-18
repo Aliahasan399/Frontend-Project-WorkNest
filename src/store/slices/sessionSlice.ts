@@ -11,7 +11,8 @@ import type {
 } from '@/types/domain'
 import { DEFAULT_PREFERENCES } from '@/lib/domain/constants'
 import { createSeedData } from '@/data/seed'
-import { loadStoredAppData, clearStoredAppData, describeStorageError } from '@/lib/persistence/db'
+import { describeStorageError } from '@/lib/persistence/errors'
+import { loadPersistenceDb } from '@/lib/persistence/dbClient'
 import {
   applyAppearanceToDocument,
   clearPreferences,
@@ -127,6 +128,7 @@ export const createSessionSlice: StoreSlice<SessionSlice> = (set, get) => {
       hydratePromise = (async () => {
         let recoveryNote: string | null = null
         try {
+          const { loadStoredAppData } = await loadPersistenceDb()
           const loaded = await loadStoredAppData()
           recoveryNote = loaded.recoveryNote
           const data = loaded.data ?? createSeedData()
@@ -400,6 +402,7 @@ export const createSessionSlice: StoreSlice<SessionSlice> = (set, get) => {
     clearAllLocalData: async () => {
       const previousUserId = get().currentUserId
       try {
+        const { clearStoredAppData } = await loadPersistenceDb()
         await clearStoredAppData()
       } catch {
         // Clearing the in-memory view is still useful if the browser blocks IndexedDB.

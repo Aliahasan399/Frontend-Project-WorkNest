@@ -1,6 +1,7 @@
 import Dexie, { type Table } from 'dexie'
 import type { AppData } from '@/types/domain'
 import { parseAppData } from '@/lib/validation/schemas'
+export { describeStorageError } from '@/lib/persistence/errors'
 
 interface SnapshotRecord {
   key: string
@@ -138,10 +139,4 @@ export async function saveConflictCopy(data: AppData): Promise<string> {
   return key
 }
 
-export function describeStorageError(error: unknown): string {
-  if (error instanceof DOMException && error.name === 'QuotaExceededError') {
-    return 'Browser storage is full. Export your workspace, remove large attachments, then try again.'
-  }
-  if (error instanceof Error) return error.message
-  return 'Browser storage is unavailable.'
-}
+
