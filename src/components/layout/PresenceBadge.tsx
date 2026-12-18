@@ -50,8 +50,8 @@ export function PresenceBadge({ compact = false }: { compact?: boolean }) {
             'inline-flex h-9 items-center gap-2 rounded-[10px] border border-line bg-raised px-2.5 text-xs font-semibold text-ink-soft transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wn-focus)]',
             compact && 'px-2',
           )}
-          aria-label={`Collaboration status: ${statusLabel}. ${peers.length} connected tab${peers.length === 1 ? '' : 's'}.`}
         >
+          <span className="sr-only">Collaboration status: </span>
           <span className="relative flex size-2">
             {collaborationStatus === 'connected' ? (
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-40" aria-hidden="true" />
@@ -69,8 +69,11 @@ export function PresenceBadge({ compact = false }: { compact?: boolean }) {
             />
           </span>
           <span className={cn(compact && 'hidden xl:inline')}>{statusLabel}</span>
+          <span className="sr-only">
+            . {peers.length} connected tab{peers.length === 1 ? '' : 's'} open.
+          </span>
           {peers.length > 0 ? (
-            <span className="rounded-full bg-success-soft px-1.5 py-0.5 text-[0.62rem] font-bold text-success">
+            <span aria-hidden="true" className="rounded-full bg-success-soft px-1.5 py-0.5 text-[0.62rem] font-bold text-success">
               {peers.length} tab{peers.length === 1 ? '' : 's'}
             </span>
           ) : null}

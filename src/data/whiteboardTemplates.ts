@@ -330,7 +330,7 @@ export const WHITEBOARD_TEMPLATES: WhiteboardTemplate[] = [
     name: 'Weekly planning',
     description: 'Five day columns with one focus and one small win per day.',
     category: 'Personal productivity',
-    accent: '#b07a18',
+    accent: '#8f5f10',
     build: buildWeeklyPlanning,
   },
   {

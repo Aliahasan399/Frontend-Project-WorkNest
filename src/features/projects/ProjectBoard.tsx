@@ -79,10 +79,12 @@ function TaskCardContent({
   task,
   users,
   dragging = false,
+  onOpen,
 }: {
   task: Task
   users: Map<string, User>
   dragging?: boolean
+  onOpen?: () => void
 }) {
   const overdue = isTaskOverdue(task)
   const subtasks = getSubtaskProgress(task)
@@ -116,9 +118,23 @@ function TaskCardContent({
         ) : null}
       </div>
 
-      <h4 className={cn('mt-2 text-[0.86rem] font-bold leading-snug tracking-[-0.01em] text-ink', task.status === 'done' && 'text-faint line-through decoration-1')}>
-        {task.title}
-      </h4>
+      {onOpen ? (
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label={`Open task: ${task.title}`}
+          className={cn(
+            "mt-2 block w-full rounded-[6px] text-left text-[0.86rem] font-bold leading-snug tracking-[-0.01em] text-ink outline-none transition-colors after:absolute after:inset-0 after:rounded-[13px] after:content-[''] hover:text-accent-ink focus-visible:after:ring-2 focus-visible:after:ring-[var(--wn-focus)]",
+            task.status === 'done' && 'text-faint line-through decoration-1',
+          )}
+        >
+          {task.title}
+        </button>
+      ) : (
+        <h4 className={cn('mt-2 text-[0.86rem] font-bold leading-snug tracking-[-0.01em] text-ink', task.status === 'done' && 'text-faint line-through decoration-1')}>
+          {task.title}
+        </h4>
+      )}
       {task.description ? <p className="mt-1 line-clamp-2 text-[0.72rem] leading-relaxed text-faint">{truncate(task.description, 140)}</p> : null}
 
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-2.5">
@@ -183,21 +199,9 @@ function SortableTaskCard({
 
   return (
     <li ref={setNodeRef} style={style} className="list-none">
-      <div
-        className="group relative cursor-pointer rounded-[13px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--wn-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--wn-canvas)]"
-        role="button"
-        tabIndex={0}
-        aria-label={`Open task: ${task.title}`}
-        onClick={() => openTask(task.id)}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault()
-            openTask(task.id)
-          }
-        }}
-      >
-        <TaskCardContent task={task} users={users} />
-        <div className="absolute right-1.5 top-1.5 flex items-center gap-0.5 rounded-[8px] bg-raised/90 opacity-0 shadow-sm backdrop-blur-sm transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+      <div className="group relative rounded-[13px]">
+        <TaskCardContent task={task} users={users} onOpen={() => openTask(task.id)} />
+        <div className="absolute right-1.5 top-1.5 z-10 flex items-center gap-0.5 rounded-[8px] bg-raised/90 opacity-0 shadow-sm backdrop-blur-sm transition-opacity focus-within:opacity-100 group-hover:opacity-100">
           {!dragDisabled ? (
             <button
               ref={setActivatorNodeRef}

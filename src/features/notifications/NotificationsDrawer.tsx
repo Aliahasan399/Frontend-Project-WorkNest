@@ -17,7 +17,7 @@ import {
 import type { AppNotification, NotificationType } from '@/types/domain'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/controls'
+import { SegmentedControl } from '@/components/ui/controls'
 import { EmptyState } from '@/components/ui/feedback'
 import { Modal } from '@/components/ui/modal'
 import { useActiveWorkspace, useCurrentUser } from '@/hooks/useWorkspaceData'
@@ -99,22 +99,40 @@ export function NotificationsDrawer() {
       bodyClassName="px-5 py-4 sm:px-6"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <Tabs value={filter} onValueChange={(value) => setFilter(value as Filter)}>
-          <TabsList>
-            <TabsTrigger value="all">
-              All
-              <span className="rounded-full bg-muted px-1.5 py-0.5 text-[0.62rem] font-bold text-faint">{mine.length}</span>
-            </TabsTrigger>
-            <TabsTrigger value="unread">
-              Unread
-              <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-[0.62rem] font-bold text-accent-ink">{unread.length}</span>
-            </TabsTrigger>
-            <TabsTrigger value="mentions">
-              Mentions
-              <span className="rounded-full bg-muted px-1.5 py-0.5 text-[0.62rem] font-bold text-faint">{mentions.length}</span>
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
+        <SegmentedControl
+          ariaLabel="Filter notifications"
+          value={filter}
+          onValueChange={setFilter}
+          options={[
+            {
+              value: 'all',
+              label: (
+                <>
+                  All
+                  <span className="rounded-full bg-muted px-1.5 py-0.5 text-[0.62rem] font-bold text-faint">{mine.length}</span>
+                </>
+              ),
+            },
+            {
+              value: 'unread',
+              label: (
+                <>
+                  Unread
+                  <span className="rounded-full bg-accent-soft px-1.5 py-0.5 text-[0.62rem] font-bold text-accent-ink">{unread.length}</span>
+                </>
+              ),
+            },
+            {
+              value: 'mentions',
+              label: (
+                <>
+                  Mentions
+                  <span className="rounded-full bg-muted px-1.5 py-0.5 text-[0.62rem] font-bold text-faint">{mentions.length}</span>
+                </>
+              ),
+            },
+          ]}
+        />
         <div className="flex items-center gap-1.5">
           <Button variant="secondary" size="sm" onClick={markAllNotificationsRead} disabled={unread.length === 0}>
             <CheckCheck className="size-3.5" aria-hidden="true" />

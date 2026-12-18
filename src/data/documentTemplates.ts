@@ -174,7 +174,7 @@ export const DOCUMENT_TEMPLATES: DocumentTemplate[] = [
     name: 'Daily journal',
     description: 'A short reflection and a clear start for tomorrow.',
     category: 'Personal productivity',
-    accent: '#b07a18',
+    accent: '#8f5f10',
     build: dailyJournal,
   },
   {

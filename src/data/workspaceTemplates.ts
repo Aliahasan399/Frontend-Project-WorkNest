@@ -434,12 +434,12 @@ export const WORKSPACE_TEMPLATES: WorkspaceTemplate[] = [
       'A personal planning space with a weekly overview, reflection prompts and a small set of meaningful tasks.',
     category: 'Personal productivity',
     icon: 'user',
-    color: '#b07a18',
+    color: '#8f5f10',
     tags: ['Weekly', 'Personal', 'Focus'],
     project: {
       name: 'My Week',
       description: 'A calm plan for the week: one big outcome, a few priorities and space to recover.',
-      color: '#b07a18',
+      color: '#8f5f10',
       priority: 'medium',
       dueInDays: 7,
       tasks: [

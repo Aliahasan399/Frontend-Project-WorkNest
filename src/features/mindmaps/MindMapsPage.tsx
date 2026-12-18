@@ -15,7 +15,7 @@ import { useActiveWorkspace, useUserMap } from '@/hooks/useWorkspaceData'
 import { useWorkNestStore } from '@/store/worknestStore'
 import { formatRelativeTime } from '@/lib/utils'
 
-const BRANCH_COLORS = ['#1b7a67', '#3558c7', '#7b4d8e', '#bd5631', '#b07a18']
+const BRANCH_COLORS = ['#1b7a67', '#3558c7', '#7b4d8e', '#bd5631', '#8f5f10']
 
 export default function MindMapsPage() {
   const navigate = useNavigate()

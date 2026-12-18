@@ -136,9 +136,9 @@ export function Topbar() {
         type="button"
         onClick={openCommand}
         className="group hidden h-9 min-w-0 flex-1 items-center gap-2 rounded-[10px] border border-line bg-raised px-3 text-left text-sm text-faint shadow-[0_1px_0_rgba(0,0,0,0.02)] transition-colors hover:border-line-strong hover:text-ink-soft sm:flex lg:ml-4 lg:max-w-[360px] xl:max-w-[420px]"
-        aria-label="Open search and command palette"
         aria-keyshortcuts="Control+K Meta+K"
       >
+        <span className="sr-only">Open search and command palette: </span>
         <Search className="size-4 shrink-0" aria-hidden="true" />
         <span className="hidden truncate md:inline">Search or jump to…</span>
         <span className="ml-auto hidden items-center gap-0.5 md:flex">
@@ -177,11 +177,13 @@ export function Topbar() {
                 ? 'border-[color-mix(in_srgb,var(--wn-accent)_28%,var(--wn-line))] bg-accent-soft text-accent-ink hover:bg-accent-soft/80'
                 : 'border-line bg-success-soft text-success',
             )}
-            aria-label={`Open focus timer: ${timer.mode === 'focus' ? 'Focus' : 'Break'} ${formatClock(remaining)} remaining`}
+            aria-keyshortcuts="Control+K Meta+K"
           >
+            <span className="sr-only">Open focus timer: </span>
             <Timer className="size-3.5" aria-hidden="true" />
             <span className="tabular">{formatClock(remaining)}</span>
             {!timerRunning ? <span className="rounded bg-black/10 px-1 py-0.5 text-[0.58rem]">paused</span> : null}
+            <span className="sr-only"> remaining</span>
           </Link>
         ) : null}
 
@@ -219,9 +221,9 @@ export function Topbar() {
               <button
                 type="button"
                 className="inline-flex h-9 items-center gap-1.5 rounded-[10px] p-0.5 pr-1 outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-[var(--wn-focus)]"
-                aria-label="Open profile menu"
               >
                 <Avatar name={currentUser.name} color={currentUser.color} initials={currentUser.initials} size="sm" />
+                <span className="sr-only">Open profile menu</span>
                 <ChevronDown className="hidden size-3.5 text-faint sm:block" aria-hidden="true" />
               </button>
             </DropdownMenuTrigger>

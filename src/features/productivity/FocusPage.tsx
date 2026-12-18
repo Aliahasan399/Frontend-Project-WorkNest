@@ -146,12 +146,12 @@ export default function FocusPage() {
                     disabled={timer.isRunning}
                     onClick={() => setTimerMode(mode)}
                     className={cn(
-                      'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[8px] px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60',
+                      'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-[8px] px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed',
                       active ? 'bg-raised text-ink shadow-sm' : 'text-faint hover:text-ink',
                     )}
                   >
                     {FOCUS_MODE_META[mode].shortLabel}
-                    <span className="text-[0.64rem] font-bold opacity-70">{minutes}m</span>
+                    <span className="text-[0.64rem] font-bold">{minutes}m</span>
                   </button>
                 )
               })}
@@ -300,7 +300,7 @@ export default function FocusPage() {
                 <dd className="mt-0.5 text-[0.64rem] text-faint">consecutive days</dd>
               </div>
             </dl>
-            <div className="mt-3.5 h-[138px] w-full" aria-hidden="true">
+            <div className="mt-3.5 h-[138px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={trend} margin={{ top: 8, right: 4, left: -30, bottom: 0 }}>
                   <CartesianGrid vertical={false} stroke="var(--wn-line)" strokeDasharray="3 3" />
@@ -329,7 +329,11 @@ export default function FocusPage() {
             {userSessions.length === 0 ? (
               <EmptyState compact icon={<CheckCircle2 />} title="No sessions yet" description="Start the timer above and finish one focus block to see it here." className="mt-3 border-0 bg-transparent" />
             ) : (
-              <ul className="mt-3 max-h-[330px] space-y-1.5 overflow-y-auto pr-1">
+              <ul
+                tabIndex={0}
+                aria-label="Completed focus sessions"
+                className="mt-3 max-h-[330px] space-y-1.5 overflow-y-auto rounded-[8px] pr-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wn-focus)]"
+              >
                 {userSessions.slice(0, 14).map((session) => {
                   const project = projects.find((item) => item.id === session.projectId)
                   const task = session.taskId ? data.tasks.find((item) => item.id === session.taskId) : null

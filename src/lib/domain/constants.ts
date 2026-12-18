@@ -113,7 +113,7 @@ export const PROJECT_COLORS = [
   '#bd5631',
   '#7b4d8e',
   '#2f7d9a',
-  '#b07a18',
+  '#8f5f10',
   '#4c7a3f',
   '#b64b6b',
   '#5a6675',
@@ -124,7 +124,7 @@ export const WORKSPACE_COLORS = [
   '#3558c7',
   '#bd5631',
   '#7b4d8e',
-  '#b07a18',
+  '#8f5f10',
   '#2f7d9a',
   '#4c7a3f',
   '#b64b6b',
@@ -170,12 +170,12 @@ export const SHAPE_COLORS = [
   '#bd5631',
   '#7b4d8e',
   '#2f7d9a',
-  '#b07a18',
+  '#8f5f10',
   '#3d4a44',
   '#c44b45',
 ]
 
-export const HABIT_COLORS = ['#1b7a67', '#3558c7', '#bd5631', '#7b4d8e', '#b07a18', '#2f7d9a']
+export const HABIT_COLORS = ['#1b7a67', '#3558c7', '#bd5631', '#7b4d8e', '#8f5f10', '#2f7d9a']
 
 export const HABIT_FREQUENCY_LABELS: Record<HabitFrequency, string> = {
   daily: 'Every day',
