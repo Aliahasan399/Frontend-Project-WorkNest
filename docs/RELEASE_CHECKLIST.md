@@ -1,6 +1,8 @@
 # WorkNest Public Launch & Release Checklist (Phase 4)
 
-Status as of 2026-12-19: **prepared, not merged, not deployed**. Live URL and production validation are pending user authorization for PR merge and Vercel account access.
+> **Historical Phase 4 plan — superseded by Phase 5:** PR #1 (`dd5b69c`) and PR #2 (`ca58b83`) have since been merged into `main`. Vercel authentication was unavailable, so primary production hosting moved to **GitHub Pages** (free, GitHub Actions deployment). See [`docs/DEPLOYMENT.md`](DEPLOYMENT.md) and [`docs/phase-5/REPORT.md`](phase-5/REPORT.md) for the active deployment/verification plan. This file is preserved as the Phase 4 record; Vercel steps below remain an optional alternative.
+
+Status as of 2026-12-19 (Phase 4 snapshot): **prepared, not merged, not deployed**.
 
 ## 1. Git integration — PR #1 (`phase-3/production-release` → `main`)
 
