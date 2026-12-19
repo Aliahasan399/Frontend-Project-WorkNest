@@ -172,4 +172,61 @@ test.describe('Production release smoke (local preview or PLAYWRIGHT_BASE_URL)',
     await expect(returning.getByText('Phase 3 existing profile check').first()).toBeVisible()
     await returning.close()
   })
+
+  test('deployed shell: stamped service worker pre-cache works offline and release headers match (external URL)', async ({ page, context, request }) => {
+    await page.goto('/')
+    await expect(page.getByRole('heading', { name: /Pick a profile/ })).toBeVisible()
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready
+    })
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null, undefined, { timeout: 15_000 })
+
+    const swResponse = await page.request.get('/sw.js')
+    expect(swResponse.status()).toBe(200)
+    const swText = await swResponse.text()
+    const buildId = /const BUILD_ID = '([a-f0-9]{12})'/.exec(swText)?.[1]
+    expect(buildId, 'stamped BUILD_ID in /sw.js').toBeTruthy()
+    expect(swText).not.toContain('__WORKNEST_')
+    const cacheName = `worknest-shell-${buildId}`
+    await page.waitForFunction(async (expected) => (await caches.keys()).includes(expected), cacheName, {
+      timeout: 15_000,
+    })
+
+    // One online reload under the claimed worker establishes a controlled navigation client.
+    await page.reload({ waitUntil: 'load' })
+    await expect(page.getByRole('heading', { name: /Pick a profile/ })).toBeVisible()
+
+    // Pre-cached shell + entry assets must render the welcome page offline.
+    await context.setOffline(true)
+    try {
+      await page.reload({ waitUntil: 'load' })
+      await expect(page.getByRole('heading', { name: /Pick a profile/ })).toBeVisible({ timeout: 15_000 })
+    } finally {
+      await context.setOffline(false)
+    }
+
+    // Vercel header checks only apply to a real deployed URL (local `vite preview` does not apply vercel.json headers).
+    if (process.env.PLAYWRIGHT_BASE_URL) {
+      const assetPath = assetRefsFromHtml(await (await page.request.get('/')).text())
+      expect(assetPath, 'module script asset path').toBeTruthy()
+      const assetHeaders = await (await page.request.get(assetPath!)).headers()
+      expect(assetHeaders['cache-control'] ?? '').toContain('max-age=31536000')
+      expect(assetHeaders['cache-control'] ?? '').toContain('immutable')
+
+      const swHeaders = await swResponse.headers()
+      expect(swHeaders['cache-control'] ?? '').toMatch(/max-age=0|no-cache|must-revalidate/)
+      expect(swHeaders['service-worker-allowed']).toBe('/')
+
+      const htmlHeaders = await (await page.request.get('/')).headers()
+      expect(htmlHeaders['cache-control'] ?? '').toMatch(/max-age=0|no-cache|must-revalidate/)
+      expect(htmlHeaders['x-content-type-options']).toBe('nosniff')
+      expect(htmlHeaders['referrer-policy']).toBe('strict-origin-when-cross-origin')
+      expect(htmlHeaders['x-frame-options']).toBe('DENY')
+      expect(htmlHeaders['permissions-policy'] ?? '').toContain('camera=()')
+    }
+  })
 })
+
+function assetRefsFromHtml(html: string): string | null {
+  return /<script[^>]+type="module"[^>]+src="(\/assets\/[^"]+\.js)"/.exec(html)?.[1] ?? null
+}
