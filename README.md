@@ -6,7 +6,11 @@ WorkNest is a premium, frontend-only collaborative workspace for students, devel
 
 It is built like real software rather than a set of static screens: one normalized domain model powers every view, edits persist to IndexedDB, and same-origin browser tabs genuinely synchronize through `BroadcastChannel`.
 
-> **Portfolio release pack:** [Phase 3 release report](docs/phase-3/REPORT.md) · [Deployment guide](docs/DEPLOYMENT.md) · [Demo script (≈2:45)](docs/DEMO_SCRIPT.md) · [Interview preparation guide](docs/INTERVIEW_PREPARATION.md) · [Phase 2 quality report](docs/phase-2/REPORT.md)
+> **Portfolio release pack:** [Phase 3 release report](docs/phase-3/REPORT.md) · [Release checklist & merge/deploy plan](docs/RELEASE_CHECKLIST.md) · [Deployment guide](docs/DEPLOYMENT.md) · [Demo script (≈2:45)](docs/DEMO_SCRIPT.md) · [Practical learning track](docs/LEARNING_TRACK.md) · [Interview preparation guide](docs/INTERVIEW_PREPARATION.md)
+>
+> **Repository:** https://github.com/Aliahasan399/Frontend-Project-WorkNest  
+> **Live demo:** pending Vercel deployment from `main` after PR #1 merge and account authorization — no public URL is claimed yet.  
+> **Collaboration scope:** WorkNest syncs **same-browser tabs** over `BroadcastChannel`. There is **no remote/multi-device collaboration** and demo profiles are **not real authentication**.
 
 ![WorkNest dashboard](docs/screenshots/dashboard.png)
 
@@ -200,6 +204,7 @@ Open `http://localhost:5173`.
 | `npm run audit:lighthouse:mobile` | Lighthouse mobile JSON report for a running preview (set `CHROME_PATH` if needed) |
 | `npm run audit:lighthouse:desktop` | Lighthouse desktop JSON report for a running preview |
 | `npm run verify:sw-update` | Build v1 + v2, verify stamped SW update replaces old caches and still reloads offline |
+| `npm run verify:deploy-config` | Validate Vercel/Netlify config, dist outputs, metadata/manifest links, SW stamping & pre-cache integrity |
 | `npm run generate:brand-assets` | Regenerate PNG OG cover + PWA icons from the SVG sources |
 | `npm run build` | Type-check and production build to `dist/` |
 | `npm run preview` | Serve the production build |
@@ -263,6 +268,19 @@ The app has no developer-specific absolute paths and needs no runtime environmen
 The Vite build (`stampServiceWorker` in `vite.config.ts`) stamps a deterministic 12-char build id and pre-cache list into `dist/sw.js` (`worknest-shell-<id>`). New releases install a fresh cache with entry JS/CSS and the on-demand IndexedDB chunk, call `skipWaiting()`/`clients.claim()`, and delete older shell caches on activate. `npm run verify:sw-update` builds two versions against one preview server, triggers `registration.update()`, asserts cache replacement and reloads offline with the new worker. Lazy route chunks still cache on first online visit, so visited route chunks work offline and unvisited lazy routes need one online load.
 
 The offline path is also covered by Playwright: the test waits for worker control, enters the workspace online, reloads offline, and verifies the dashboard renders from cache + IndexedDB. Tested update behavior: worker update takes effect on activation/reload; a fresh page reload after the update serves the new version.
+
+## Public launch status (Phase 4)
+
+- **PR #1** (`phase-3/production-release` → `main`) contains all Phase 2 + Phase 3 work and is `OPEN · MERGEABLE · CLEAN` with green push and PR CI runs. It has **not been merged** without owner authorization; safe merge steps and Vercel deployment-from-main steps are in [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md).
+- **Vercel deployment:** prepared and locally verified (`npm run verify:deploy-config` → 37/37 checks; production preview smoke, SW update/offline checks, headers/caching config) but **not deployed** because no Vercel authentication is available in this environment. The README will be updated with the real production URL and absolute Open Graph URLs only after an actual deployment and live tests pass.
+- **Live verification once a URL exists:**
+  ```powershell
+  $env:PLAYWRIGHT_BASE_URL = "https://<real-domain>"
+  npx playwright test e2e/production-smoke.spec.ts
+  ```
+  The 3-test smoke suite covers fresh/existing profiles, direct nested URLs + refresh, mobile nav, console/network health, stamped service worker + offline reload, and Vercel cache/security headers when pointed at an external URL.
+- **Release finalization:** README live link, absolute OG URLs (`og:url`, `https://<domain>/og-cover.png`), tag `v1.0.0`, and saved live Lighthouse/axe/Playwright results are pending deployment (checklist in `docs/RELEASE_CHECKLIST.md`; no tag has been created yet).
+- **Learning & presentation:** `docs/LEARNING_TRACK.md` (module-by-module architecture, files, data flow, exercises, testing and review protocol), `docs/DEMO_SCRIPT.md` (2–3 minute demo plan), `docs/INTERVIEW_PREPARATION.md` (question bank + codebase deep dives).
 
 ## Screenshots
 

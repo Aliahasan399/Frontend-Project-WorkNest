@@ -55,6 +55,16 @@ A concise, genuine walkthrough for a portfolio review, interview screen-share or
 **Say:**
 > “Settings cover per-profile appearance, notification preferences, recovery/conflict copies and validated workspace import/export. A versioned service worker keeps the app shell and visited assets available offline. The honest limitations are documented in the README: no remote sync or real auth yet, snapshot sync is last-write-wins with best-effort conflict copies, and Yjs/CRDTs would be the next step for truly concurrent editing. Thanks for watching.”
 
+## Recording plan (2–3 minute video deliverable)
+
+- **Format:** 1920×1080 MP4 (or 1440×900 browser capture scaled to 1080p), 30/60 fps, H.264/AAC; optional 9:16 teaser cut for social (same beats, trim to 45–60 s).
+- **Capture:** clean browser profile at 100–110% zoom, 1440×900 window, hide bookmarks bar/notifications; record with OBS/Playwright/`docs` capture tooling; use cursor highlight only if it does not obscure UI.
+- **Audio:** clear microphone narration following the timeline above (~370–420 words total); subtle background music optional at low volume; no fake customer testimonials or invented metrics.
+- **Captions:** burn in or attach SRT captions for accessibility; keep on-screen labels/readability; show real state (`12 elements`, `Saved locally`, IndexedDB saved) rather than speeding through loading states.
+- **Shot checklist:** welcome → onboarding → dashboard/workspace switch → NL quick add → board/task drawer/mention notification → document edit + export → whiteboard edit + export (+ optional two-tab sync split-screen) → mind map → calendar/focus/habits montage → settings/data/offline mention → closing title card with repo link and honest limitations.
+- **Post-production:** trim dead loading time, zoom 110–125% on key UI moments (sticky note, task drawer, notification toast), end card with GitHub repo link and “Live demo: [add real URL after deployment]”. Do not publish the video with a live link until the deployment is real.
+- **Assets to keep for the repo:** final MP4/thumbnail outside or linked from README, plus this script/plan; screenshots in `docs/screenshots/` can be used as chapter cards.
+
 ## Backup talking points (if asked)
 
 - **Why no backend?** Deliberate scope to demonstrate React/TypeScript architecture, local-first persistence, validation, accessibility and testing without hiding behind a mock server.

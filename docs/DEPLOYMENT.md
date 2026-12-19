@@ -2,7 +2,7 @@
 
 WorkNest is a static single-page application (Vite build → `dist/`). There is **no backend, database server, or runtime environment variable** required. All user data stays in the visitor's browser (IndexedDB + localStorage).
 
-> **Current status (Phase 3):** Deployment was **not executed** from this environment because no Vercel/Netlify CLI or `VERCEL_TOKEN` / `NETLIFY_AUTH_TOKEN` was available. Local production preview (`vite preview`) was verified end-to-end, including SPA deep links, refresh, offline reload and service-worker updates. Live production URL testing remains pending account authorization.
+> **Current status (Phase 4):** Deployment was **not executed** from this environment because no Vercel/Netlify CLI or `VERCEL_TOKEN` / `NETLIFY_AUTH_TOKEN` was available. Local production preview (`vite preview`) was verified end-to-end, including SPA deep links, refresh, offline reload and service-worker updates. Live production URL testing remains pending account authorization. Merge PR #1 to `main` first so `main` has the valid `vercel.json`/SW release config, then follow `docs/RELEASE_CHECKLIST.md`.
 
 ## 1. Pre-flight checklist
 
