@@ -22,12 +22,14 @@ export async function requestBrowserNotificationPermission(): Promise<Notificati
   }
 }
 
+import { appAssetUrl } from '@/lib/appPaths'
+
 export function showBrowserNotification(title: string, body: string): void {
   if (!canUseBrowserNotifications() || Notification.permission !== 'granted') return
   try {
     const notification = new Notification(title, {
       body,
-      icon: '/favicon.svg',
+      icon: appAssetUrl('favicon.svg'),
       tag: 'worknest-demo',
     })
     notification.onclick = () => {
