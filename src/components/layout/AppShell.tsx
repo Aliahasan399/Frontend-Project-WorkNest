@@ -1,4 +1,4 @@
-import { Suspense, useEffect, type CSSProperties } from 'react'
+import { Suspense, lazy, useEffect, type CSSProperties } from 'react'
 import { Outlet } from 'react-router-dom'
 import { AlertTriangle } from 'lucide-react'
 import { DesktopSidebar, SidebarContent } from '@/components/layout/Sidebar'
@@ -6,13 +6,17 @@ import { Topbar } from '@/components/layout/Topbar'
 import { Skeleton } from '@/components/ui/feedback'
 import { Modal } from '@/components/ui/modal'
 import { GuidedTour } from '@/features/welcome/GuidedTour'
-import { CommandPalette } from '@/features/search/CommandPalette'
 import { QuickCaptureModal } from '@/features/productivity/QuickCaptureModal'
 import { NotificationsDrawer } from '@/features/notifications/NotificationsDrawer'
 import { TaskDetailPanel } from '@/features/tasks/TaskDetailPanel'
 import { usePreferences } from '@/hooks/useWorkspaceData'
 import { useUiStore } from '@/store/useUiStore'
 import { useWorkNestStore } from '@/store/worknestStore'
+
+// Fuse.js and the command palette's search index load only after the palette is first opened.
+const CommandPalette = lazy(() =>
+  import('@/features/search/CommandPalette').then((module) => ({ default: module.CommandPalette })),
+)
 
 function PageSkeleton() {
   return (
@@ -40,6 +44,7 @@ export function AppShell() {
   const mobileNavOpen = useUiStore((state) => state.mobileNavOpen)
   const setMobileNavOpen = useUiStore((state) => state.setMobileNavOpen)
   const openCommand = useUiStore((state) => state.openCommand)
+  const commandMounted = useUiStore((state) => state.commandMounted)
   const guidedTourDone = useWorkNestStore((state) => state.guidedTourDone)
   const currentUserId = useWorkNestStore((state) => state.currentUserId)
   const storageStatus = useWorkNestStore((state) => state.storageStatus)
@@ -112,7 +117,11 @@ export function AppShell() {
         />
       </Modal>
 
-      <CommandPalette />
+      {commandMounted ? (
+        <Suspense fallback={null}>
+          <CommandPalette />
+        </Suspense>
+      ) : null}
       <QuickCaptureModal />
       <NotificationsDrawer />
       <TaskDetailPanel />

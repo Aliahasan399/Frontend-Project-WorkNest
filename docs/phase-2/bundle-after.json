@@ -1,0 +1,488 @@
+{
+  "generatedAt": "2026-12-18T05:59:25.465Z",
+  "totals": {
+    "files": 51,
+    "rawBytes": 2694554,
+    "gzipBytes": 808849,
+    "brotliBytes": 683948,
+    "jsRawBytes": 2579289,
+    "jsGzipBytes": 788889,
+    "jsBrotliBytes": 667710,
+    "cssRawBytes": 115265,
+    "cssGzipBytes": 19960,
+    "cssBrotliBytes": 16238
+  },
+  "entry": {
+    "file": "index-BQoI1I2X.js",
+    "type": "js",
+    "rawBytes": 1021018,
+    "gzipBytes": 303268,
+    "brotliBytes": 253849
+  },
+  "largest": [
+    {
+      "file": "index-BQoI1I2X.js",
+      "type": "js",
+      "rawBytes": 1021018,
+      "gzipBytes": 303268,
+      "brotliBytes": 253849
+    },
+    {
+      "file": "DocumentEditorPage-FEOQ-hMa.js",
+      "type": "js",
+      "rawBytes": 476654,
+      "gzipBytes": 148570,
+      "brotliBytes": 126076
+    },
+    {
+      "file": "BarChart-Dn_m3eTF.js",
+      "type": "js",
+      "rawBytes": 386900,
+      "gzipBytes": 105448,
+      "brotliBytes": 88248
+    },
+    {
+      "file": "MindMapEditorPage-BS8X0iA1.js",
+      "type": "js",
+      "rawBytes": 262202,
+      "gzipBytes": 87495,
+      "brotliBytes": 72219
+    },
+    {
+      "file": "index-BT4SYZBO.css",
+      "type": "css",
+      "rawBytes": 99233,
+      "gzipBytes": 17288,
+      "brotliBytes": 13886
+    },
+    {
+      "file": "WhiteboardEditorPage-C30Uuada.js",
+      "type": "js",
+      "rawBytes": 55967,
+      "gzipBytes": 17047,
+      "brotliBytes": 15221
+    },
+    {
+      "file": "ProjectPage-D4-T0WSc.js",
+      "type": "js",
+      "rawBytes": 53781,
+      "gzipBytes": 12835,
+      "brotliBytes": 11326
+    },
+    {
+      "file": "sortable.esm-BpFHnltu.js",
+      "type": "js",
+      "rawBytes": 47948,
+      "gzipBytes": 15643,
+      "brotliBytes": 14196
+    },
+    {
+      "file": "CommandPalette-DjkFHBqd.js",
+      "type": "js",
+      "rawBytes": 35549,
+      "gzipBytes": 12802,
+      "brotliBytes": 11138
+    },
+    {
+      "file": "SettingsPage-t79-TYzj.js",
+      "type": "js",
+      "rawBytes": 30019,
+      "gzipBytes": 8999,
+      "brotliBytes": 7770
+    },
+    {
+      "file": "DashboardPage-BaQvhqGY.js",
+      "type": "js",
+      "rawBytes": 22596,
+      "gzipBytes": 6619,
+      "brotliBytes": 5908
+    },
+    {
+      "file": "CalendarWorkspace-Cc83qWFE.js",
+      "type": "js",
+      "rawBytes": 21150,
+      "gzipBytes": 6691,
+      "brotliBytes": 5948
+    },
+    {
+      "file": "MindMapEditorPage-BNjmgm1_.css",
+      "type": "css",
+      "rawBytes": 16032,
+      "gzipBytes": 2672,
+      "brotliBytes": 2352
+    },
+    {
+      "file": "MyDayPage-DF0Kzszm.js",
+      "type": "js",
+      "rawBytes": 15835,
+      "gzipBytes": 4804,
+      "brotliBytes": 4216
+    },
+    {
+      "file": "d3-interpolate-W8a65rO5.js",
+      "type": "js",
+      "rawBytes": 15120,
+      "gzipBytes": 6172,
+      "brotliBytes": 5485
+    }
+  ],
+  "assets": [
+    {
+      "file": "index-BQoI1I2X.js",
+      "type": "js",
+      "rawBytes": 1021018,
+      "gzipBytes": 303268,
+      "brotliBytes": 253849
+    },
+    {
+      "file": "DocumentEditorPage-FEOQ-hMa.js",
+      "type": "js",
+      "rawBytes": 476654,
+      "gzipBytes": 148570,
+      "brotliBytes": 126076
+    },
+    {
+      "file": "BarChart-Dn_m3eTF.js",
+      "type": "js",
+      "rawBytes": 386900,
+      "gzipBytes": 105448,
+      "brotliBytes": 88248
+    },
+    {
+      "file": "MindMapEditorPage-BS8X0iA1.js",
+      "type": "js",
+      "rawBytes": 262202,
+      "gzipBytes": 87495,
+      "brotliBytes": 72219
+    },
+    {
+      "file": "index-BT4SYZBO.css",
+      "type": "css",
+      "rawBytes": 99233,
+      "gzipBytes": 17288,
+      "brotliBytes": 13886
+    },
+    {
+      "file": "WhiteboardEditorPage-C30Uuada.js",
+      "type": "js",
+      "rawBytes": 55967,
+      "gzipBytes": 17047,
+      "brotliBytes": 15221
+    },
+    {
+      "file": "ProjectPage-D4-T0WSc.js",
+      "type": "js",
+      "rawBytes": 53781,
+      "gzipBytes": 12835,
+      "brotliBytes": 11326
+    },
+    {
+      "file": "sortable.esm-BpFHnltu.js",
+      "type": "js",
+      "rawBytes": 47948,
+      "gzipBytes": 15643,
+      "brotliBytes": 14196
+    },
+    {
+      "file": "CommandPalette-DjkFHBqd.js",
+      "type": "js",
+      "rawBytes": 35549,
+      "gzipBytes": 12802,
+      "brotliBytes": 11138
+    },
+    {
+      "file": "SettingsPage-t79-TYzj.js",
+      "type": "js",
+      "rawBytes": 30019,
+      "gzipBytes": 8999,
+      "brotliBytes": 7770
+    },
+    {
+      "file": "DashboardPage-BaQvhqGY.js",
+      "type": "js",
+      "rawBytes": 22596,
+      "gzipBytes": 6619,
+      "brotliBytes": 5908
+    },
+    {
+      "file": "CalendarWorkspace-Cc83qWFE.js",
+      "type": "js",
+      "rawBytes": 21150,
+      "gzipBytes": 6691,
+      "brotliBytes": 5948
+    },
+    {
+      "file": "MindMapEditorPage-BNjmgm1_.css",
+      "type": "css",
+      "rawBytes": 16032,
+      "gzipBytes": 2672,
+      "brotliBytes": 2352
+    },
+    {
+      "file": "MyDayPage-DF0Kzszm.js",
+      "type": "js",
+      "rawBytes": 15835,
+      "gzipBytes": 4804,
+      "brotliBytes": 4216
+    },
+    {
+      "file": "d3-interpolate-W8a65rO5.js",
+      "type": "js",
+      "rawBytes": 15120,
+      "gzipBytes": 6172,
+      "brotliBytes": 5485
+    },
+    {
+      "file": "HabitsPage-zrVx2vcn.js",
+      "type": "js",
+      "rawBytes": 13632,
+      "gzipBytes": 4841,
+      "brotliBytes": 4308
+    },
+    {
+      "file": "WorkspaceDetailPage-BIxCH_fv.js",
+      "type": "js",
+      "rawBytes": 13214,
+      "gzipBytes": 4203,
+      "brotliBytes": 3762
+    },
+    {
+      "file": "FocusPage-BXUcX6nt.js",
+      "type": "js",
+      "rawBytes": 12962,
+      "gzipBytes": 4411,
+      "brotliBytes": 3891
+    },
+    {
+      "file": "AboutPage-Z2jyNVgP.js",
+      "type": "js",
+      "rawBytes": 12117,
+      "gzipBytes": 4478,
+      "brotliBytes": 3782
+    },
+    {
+      "file": "ProjectsPage-BzMtoer2.js",
+      "type": "js",
+      "rawBytes": 10360,
+      "gzipBytes": 3823,
+      "brotliBytes": 3365
+    },
+    {
+      "file": "TemplatesPage-B8wnaLvE.js",
+      "type": "js",
+      "rawBytes": 9507,
+      "gzipBytes": 3144,
+      "brotliBytes": 2741
+    },
+    {
+      "file": "DocumentsPage-gB5KC07m.js",
+      "type": "js",
+      "rawBytes": 7739,
+      "gzipBytes": 3031,
+      "brotliBytes": 2655
+    },
+    {
+      "file": "WhiteboardsPage-DaPGE-Jn.js",
+      "type": "js",
+      "rawBytes": 6489,
+      "gzipBytes": 2683,
+      "brotliBytes": 2339
+    },
+    {
+      "file": "MindMapsPage-1FeR4fL1.js",
+      "type": "js",
+      "rawBytes": 6371,
+      "gzipBytes": 2600,
+      "brotliBytes": 2240
+    },
+    {
+      "file": "WorkspacesPage-uKDcJeA1.js",
+      "type": "js",
+      "rawBytes": 5210,
+      "gzipBytes": 1877,
+      "brotliBytes": 1627
+    },
+    {
+      "file": "ActivityPage-BiQRMuFx.js",
+      "type": "js",
+      "rawBytes": 5136,
+      "gzipBytes": 2030,
+      "brotliBytes": 1775
+    },
+    {
+      "file": "MyDayList-DmGX18gS.js",
+      "type": "js",
+      "rawBytes": 4634,
+      "gzipBytes": 2033,
+      "brotliBytes": 1830
+    },
+    {
+      "file": "DocumentCreateModal-CCfFAmMd.js",
+      "type": "js",
+      "rawBytes": 4178,
+      "gzipBytes": 1734,
+      "brotliBytes": 1501
+    },
+    {
+      "file": "WhiteboardCreateModal-DhHvIfOv.js",
+      "type": "js",
+      "rawBytes": 4117,
+      "gzipBytes": 1728,
+      "brotliBytes": 1522
+    },
+    {
+      "file": "WorkspaceFormModal-B9gkkL_C.js",
+      "type": "js",
+      "rawBytes": 3958,
+      "gzipBytes": 1814,
+      "brotliBytes": 1567
+    },
+    {
+      "file": "MindMapCreateModal-B9glhpht.js",
+      "type": "js",
+      "rawBytes": 3788,
+      "gzipBytes": 1600,
+      "brotliBytes": 1380
+    },
+    {
+      "file": "ProjectCard-BJSMfreP.js",
+      "type": "js",
+      "rawBytes": 3022,
+      "gzipBytes": 1223,
+      "brotliBytes": 1073
+    },
+    {
+      "file": "with-selector-CrwNoYcF.js",
+      "type": "js",
+      "rawBytes": 1609,
+      "gzipBytes": 704,
+      "brotliBytes": 653
+    },
+    {
+      "file": "PageHeader-cTpCFA_4.js",
+      "type": "js",
+      "rawBytes": 766,
+      "gzipBytes": 414,
+      "brotliBytes": 358
+    },
+    {
+      "file": "CalendarPage-CiCT8d_K.js",
+      "type": "js",
+      "rawBytes": 571,
+      "gzipBytes": 378,
+      "brotliBytes": 299
+    },
+    {
+      "file": "maximize-2-CQctu1F1.js",
+      "type": "js",
+      "rawBytes": 509,
+      "gzipBytes": 323,
+      "brotliBytes": 299
+    },
+    {
+      "file": "star-Dc02AMtB.js",
+      "type": "js",
+      "rawBytes": 492,
+      "gzipBytes": 303,
+      "brotliBytes": 283
+    },
+    {
+      "file": "sliders-horizontal-D0e7hIH9.js",
+      "type": "js",
+      "rawBytes": 454,
+      "gzipBytes": 259,
+      "brotliBytes": 227
+    },
+    {
+      "file": "undo-2-C18QnKXV.js",
+      "type": "js",
+      "rawBytes": 417,
+      "gzipBytes": 259,
+      "brotliBytes": 238
+    },
+    {
+      "file": "file-plus-corner-DvDtgI1d.js",
+      "type": "js",
+      "rawBytes": 403,
+      "gzipBytes": 280,
+      "brotliBytes": 253
+    },
+    {
+      "file": "folder-plus-NKqMN-1-.js",
+      "type": "js",
+      "rawBytes": 336,
+      "gzipBytes": 245,
+      "brotliBytes": 215
+    },
+    {
+      "file": "sticky-note-gtv3VbHu.js",
+      "type": "js",
+      "rawBytes": 310,
+      "gzipBytes": 235,
+      "brotliBytes": 242
+    },
+    {
+      "file": "endOfWeek-6BHHFcP9.js",
+      "type": "js",
+      "rawBytes": 300,
+      "gzipBytes": 219,
+      "brotliBytes": 191
+    },
+    {
+      "file": "square-check-big-CG-y1siB.js",
+      "type": "js",
+      "rawBytes": 284,
+      "gzipBytes": 233,
+      "brotliBytes": 203
+    },
+    {
+      "file": "database-CbksLBRk.js",
+      "type": "js",
+      "rawBytes": 271,
+      "gzipBytes": 220,
+      "brotliBytes": 191
+    },
+    {
+      "file": "activity-lTir1UFS.js",
+      "type": "js",
+      "rawBytes": 264,
+      "gzipBytes": 221,
+      "brotliBytes": 211
+    },
+    {
+      "file": "download-2d1-4BaE.js",
+      "type": "js",
+      "rawBytes": 262,
+      "gzipBytes": 214,
+      "brotliBytes": 188
+    },
+    {
+      "file": "upload-637D_eYH.js",
+      "type": "js",
+      "rawBytes": 260,
+      "gzipBytes": 212,
+      "brotliBytes": 184
+    },
+    {
+      "file": "target-Cct9ewdq.js",
+      "type": "js",
+      "rawBytes": 256,
+      "gzipBytes": 182,
+      "brotliBytes": 176
+    },
+    {
+      "file": "trending-up-B_fTqEyg.js",
+      "type": "js",
+      "rawBytes": 205,
+      "gzipBytes": 189,
+      "brotliBytes": 197
+    },
+    {
+      "file": "minus-C8kZ1gdo.js",
+      "type": "js",
+      "rawBytes": 147,
+      "gzipBytes": 153,
+      "brotliBytes": 144
+    }
+  ]
+}

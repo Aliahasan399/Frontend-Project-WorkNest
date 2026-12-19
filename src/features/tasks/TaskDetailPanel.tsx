@@ -100,15 +100,17 @@ export function TaskDetailPanel() {
   const [assigneeOpen, setAssigneeOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
+  const taskId = task?.id
   useEffect(() => {
-    if (!task) return
-    setTitleDraft(task.title)
-    setDescriptionDraft(task.description)
+    if (!taskId) return
+    const current = useWorkNestStore.getState().data.tasks.find((item) => item.id === taskId)
+    setTitleDraft(current?.title ?? '')
+    setDescriptionDraft(current?.description ?? '')
     setLabelDraft('')
     setSubtaskDraft('')
     setSubtaskError(null)
     setAssigneeOpen(false)
-  }, [task?.id])
+  }, [taskId])
 
   useEffect(() => {
     if (taskDetailId && !task) closeTask()
@@ -384,8 +386,8 @@ export function TaskDetailPanel() {
                     <button
                       type="button"
                       className="flex h-10 w-full items-center justify-between gap-2 rounded-[10px] border border-line-strong bg-raised px-3 text-left text-sm outline-none transition-colors hover:border-[color-mix(in_srgb,var(--wn-line-strong)_65%,var(--wn-ink))] focus-visible:ring-[3px] focus-visible:ring-[color-mix(in_srgb,var(--wn-accent)_20%,transparent)]"
-                      aria-label="Change assignees"
                     >
+                      <span className="sr-only">Change assignees: </span>
                       {task.assigneeIds.length > 0 ? (
                         <span className="flex min-w-0 items-center gap-2">
                           <AvatarStack

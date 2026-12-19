@@ -30,7 +30,7 @@ const TEAL = '#1b7a67'
 const COBALT = '#3558c7'
 const EMBER = '#bd5631'
 const PLUM = '#7b4d8e'
-const AMBER = '#b07a18'
+const AMBER = '#8f5f10'
 
 const LEARNING_ROOT: SeedNode = {
   text: 'Frontend learning roadmap',

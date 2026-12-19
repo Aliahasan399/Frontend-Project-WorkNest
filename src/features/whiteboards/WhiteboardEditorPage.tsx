@@ -55,6 +55,7 @@ import {
   DEFAULT_ACCENT_STROKE,
   DEFAULT_SHAPE_STROKE,
   DEFAULT_STICKY_COLOR,
+  areBoardElementsEqual,
   cloneElements,
   getElementBounds,
   removeElementsAndConnectors,
@@ -196,7 +197,7 @@ function WhiteboardEditor({ board }: { board: Whiteboard }) {
   const commitElements = useCallback(
     (next: BoardElement[], _options?: BoardCommitOptions) => {
       const current = useWorkNestStore.getState().data.whiteboards.find((item) => item.id === board.id)?.elements ?? []
-      if (JSON.stringify(current) === JSON.stringify(next)) return
+      if (areBoardElementsEqual(current, next)) return
       setUndoStack((stack) => [...stack.slice(-49), structuredClone(current)])
       setRedoStack([])
       updateWhiteboard(board.id, { elements: next }, { silent: true })
@@ -497,7 +498,7 @@ function WhiteboardEditor({ board }: { board: Whiteboard }) {
             />
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 px-1 text-[0.7rem] text-faint">
               {project ? (
-                <Link to={`/app/projects/${project.id}/overview`} className="inline-flex items-center gap-1.5 font-semibold hover:text-ink">
+                <Link to={`/app/projects/${project.id}/overview`} className="inline-flex min-h-6 items-center gap-1.5 rounded-[4px] py-0.5 font-semibold hover:text-ink">
                   <span className="size-1.5 rounded-full" style={{ backgroundColor: project.color }} aria-hidden="true" />
                   {project.name}
                 </Link>
@@ -610,8 +611,9 @@ function WhiteboardEditor({ board }: { board: Whiteboard }) {
           <button type="button" onClick={() => canvasRef.current?.zoomOut()} title="Zoom out" aria-label="Zoom out" className="inline-flex size-9 items-center justify-center rounded-[9px] text-faint transition-colors hover:bg-muted hover:text-ink">
             <ZoomOut className="size-[17px]" aria-hidden="true" />
           </button>
-          <button type="button" onClick={() => canvasRef.current?.resetZoom()} title="Reset zoom to 100%" aria-label="Reset zoom to 100%" className="inline-flex h-9 min-w-[54px] items-center justify-center rounded-[9px] px-2 text-xs font-bold text-ink-soft tabular transition-colors hover:bg-muted">
+          <button type="button" onClick={() => canvasRef.current?.resetZoom()} title="Reset zoom to 100%" className="inline-flex h-9 min-w-[54px] items-center justify-center rounded-[9px] px-2 text-xs font-bold text-ink-soft tabular transition-colors hover:bg-muted">
             {Math.round(zoomScale * 100)}%
+            <span className="sr-only"> zoom, reset to 100%</span>
           </button>
           <button type="button" onClick={() => canvasRef.current?.zoomIn()} title="Zoom in" aria-label="Zoom in" className="inline-flex size-9 items-center justify-center rounded-[9px] text-faint transition-colors hover:bg-muted hover:text-ink">
             <ZoomIn className="size-[17px]" aria-hidden="true" />

@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BookOpen, CheckSquare, FileText, LayoutTemplate, Network, Plus, Presentation, Search, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
@@ -72,7 +72,7 @@ export default function TemplatesPage() {
     <div className="space-y-5 sm:space-y-6">
       <PageHeader
         title="Templates"
-        description="Skip the blank page. Every template creates real, editable projects, tasks, notes, boards and events â€” nothing is a static mockup."
+        description="Skip the blank page. Every template creates real, editable projects, tasks, notes, boards and events — nothing is a static mockup."
         meta={
           <>
             <Badge tone="accent">{WORKSPACE_TEMPLATES.length} workspace templates</Badge>
@@ -100,7 +100,7 @@ export default function TemplatesPage() {
         </div>
         <div className="relative max-w-[380px]">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" aria-hidden="true" />
-          <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search templates, tags or use casesâ€¦" aria-label="Search templates" className="pl-9" />
+          <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search templates, tags or use cases…" aria-label="Search templates" className="pl-9" />
         </div>
       </div>
 
@@ -264,7 +264,7 @@ export default function TemplatesPage() {
                     <li key={event.title} className="rounded-[10px] border border-line bg-raised px-3 py-2 text-xs">
                       <span className="font-bold text-ink">{event.title}</span>
                       <span className="mt-0.5 block text-[0.66rem] text-faint">
-                        {event.inDays === 0 ? 'On day one' : `In ${event.inDays} days`} Â· {event.durationMinutes} min Â· {event.type}
+                        {event.inDays === 0 ? 'On day one' : `In ${event.inDays} days`} · {event.durationMinutes} min · {event.type}
                       </span>
                     </li>
                   ))}

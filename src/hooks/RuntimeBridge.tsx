@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { toast } from 'sonner'
 import { getRemainingSeconds } from '@/lib/domain/focus'
 import { getCollaborationProvider } from '@/lib/collaboration'
 import { parseAppData } from '@/lib/validation/schemas'
-import { describeStorageError, saveAppData } from '@/lib/persistence/db'
+import { describeStorageError } from '@/lib/persistence/errors'
+import { getLoadedPersistenceDb, loadPersistenceDb } from '@/lib/persistence/dbClient'
 import { applyAppearanceToDocument } from '@/lib/persistence/localState'
 import { useWorkNestStore } from '@/store/worknestStore'
 import type { AppData } from '@/types/domain'
@@ -15,9 +17,17 @@ import type { AppData } from '@/types/domain'
  */
 export function RuntimeBridge() {
   const location = useLocation()
+  const navigate = useNavigate()
   const hydrated = useWorkNestStore((state) => state.hydrated)
   const currentUserId = useWorkNestStore((state) => state.currentUserId)
   const remoteDataRef = useRef<AppData | null>(null)
+  const unbroadcastLocalRef = useRef<AppData | null>(null)
+  const broadcastTimerRef = useRef<number | null>(null)
+  const navigateRef = useRef(navigate)
+
+  useEffect(() => {
+    navigateRef.current = navigate
+  }, [navigate])
 
   useEffect(() => {
     void useWorkNestStore.getState().hydrate()
@@ -35,13 +45,40 @@ export function RuntimeBridge() {
         const parsed = parseAppData(raw)
         if (!parsed.success || !parsed.data) return
         const data = parsed.data as unknown as AppData
+        // A remote snapshot supersedes any local edit that has not been broadcast yet.
+        if (broadcastTimerRef.current !== null) {
+          window.clearTimeout(broadcastTimerRef.current)
+          broadcastTimerRef.current = null
+        }
+        const overwrittenLocal = unbroadcastLocalRef.current
+        unbroadcastLocalRef.current = null
+        if (overwrittenLocal && overwrittenLocal !== data) {
+          void loadPersistenceDb()
+            .then(({ saveConflictCopy }) => saveConflictCopy(overwrittenLocal))
+            .then(() => {
+              toast.warning('Another tab synced before your last change', {
+                description: 'Your overwritten local snapshot was saved as a conflict copy in Settings → Data.',
+                action: { label: 'View copies', onClick: () => navigateRef.current('/app/settings?tab=data') },
+              })
+            })
+            .catch(() => undefined)
+        }
         remoteDataRef.current = data
         useWorkNestStore.getState().applyRemoteSnapshot(data)
       },
       onPeers: (peers) => useWorkNestStore.getState().setPeers(peers),
       onStatus: (status) => useWorkNestStore.getState().setCollaborationStatus(status),
     })
-    return () => provider.disconnect()
+    // A non-bfcache pagehide (tab close or reload) announces leave immediately so other tabs
+    // remove this peer without waiting for the 14-second heartbeat expiry.
+    const handlePageHide = (event: PageTransitionEvent) => {
+      if (!event.persisted) provider.disconnect()
+    }
+    window.addEventListener('pagehide', handlePageHide)
+    return () => {
+      window.removeEventListener('pagehide', handlePageHide)
+      provider.disconnect()
+    }
   }, [])
 
   // Persist local edits to IndexedDB and broadcast them to other tabs.
@@ -50,7 +87,6 @@ export function RuntimeBridge() {
   useEffect(() => {
     if (!hydrated) return
     let lastData = useWorkNestStore.getState().data
-    let broadcastTimer: number | null = null
     let saveGeneration = 0
     let dirty = false
 
@@ -60,6 +96,7 @@ export function RuntimeBridge() {
       dirty = false
       useWorkNestStore.getState().setPersistenceState('saving')
       try {
+        const { saveAppData } = await loadPersistenceDb()
         const savedAt = await saveAppData(data)
         if (generation === saveGeneration) {
           useWorkNestStore.getState().setPersistenceState('saved', savedAt)
@@ -83,10 +120,12 @@ export function RuntimeBridge() {
     }
 
     const scheduleBroadcast = () => {
-      if (broadcastTimer !== null) window.clearTimeout(broadcastTimer)
-      broadcastTimer = window.setTimeout(() => {
+      if (broadcastTimerRef.current !== null) window.clearTimeout(broadcastTimerRef.current)
+      broadcastTimerRef.current = window.setTimeout(() => {
+        broadcastTimerRef.current = null
         const snapshot = useWorkNestStore.getState()
         if (snapshot.currentUserId) getCollaborationProvider().publishSnapshot(snapshot.data)
+        unbroadcastLocalRef.current = null
       }, 90)
     }
 
@@ -109,12 +148,21 @@ export function RuntimeBridge() {
         return
       }
       scheduleSave()
+      unbroadcastLocalRef.current = state.data
       scheduleBroadcast()
     })
 
     const flushOnPageHide = () => {
       const snapshot = useWorkNestStore.getState()
-      if (dirty && snapshot.currentUserId) void saveAppData(snapshot.data).catch(() => undefined)
+      if (!dirty || !snapshot.currentUserId) return
+      const loaded = getLoadedPersistenceDb()
+      if (loaded) {
+        void loaded.saveAppData(snapshot.data).catch(() => undefined)
+      } else {
+        void loadPersistenceDb()
+          .then(({ saveAppData }) => saveAppData(snapshot.data))
+          .catch(() => undefined)
+      }
     }
     const flushOnVisibility = () => {
       if (document.visibilityState === 'hidden') flushOnPageHide()
@@ -126,7 +174,10 @@ export function RuntimeBridge() {
       unsubscribe()
       window.removeEventListener('pagehide', flushOnPageHide)
       document.removeEventListener('visibilitychange', flushOnVisibility)
-      if (broadcastTimer !== null) window.clearTimeout(broadcastTimer)
+      if (broadcastTimerRef.current !== null) {
+        window.clearTimeout(broadcastTimerRef.current)
+        broadcastTimerRef.current = null
+      }
     }
   }, [hydrated])
 

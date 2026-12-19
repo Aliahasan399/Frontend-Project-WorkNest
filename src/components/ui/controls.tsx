@@ -2,7 +2,7 @@ import * as CheckboxPrimitive from '@radix-ui/react-checkbox'
 import * as SwitchPrimitive from '@radix-ui/react-switch'
 import * as TabsPrimitive from '@radix-ui/react-tabs'
 import { Check } from 'lucide-react'
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 export function Checkbox({
@@ -89,6 +89,50 @@ export function TabsTrigger({ className, ...props }: ComponentProps<typeof TabsP
       )}
       {...props}
     />
+  )
+}
+
+/** A button group for switching views/filters without implying tabpanel relationships. */
+export function SegmentedControl<T extends string>({
+  value,
+  onValueChange,
+  options,
+  ariaLabel,
+  className,
+}: {
+  value: T
+  onValueChange: (value: T) => void
+  options: Array<{ value: T; label: ReactNode }>
+  ariaLabel: string
+  className?: string
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={ariaLabel}
+      className={cn(
+        'no-scrollbar inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-[11px] border border-line bg-muted/70 p-1',
+        className,
+      )}
+    >
+      {options.map((option) => {
+        const active = option.value === value
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onValueChange(option.value)}
+            className={cn(
+              'inline-flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[8px] px-3 py-1.5 text-[0.8rem] font-semibold outline-none transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--wn-focus)]',
+              active ? 'bg-raised text-ink shadow-sm' : 'text-faint',
+            )}
+          >
+            {option.label}
+          </button>
+        )
+      })}
+    </div>
   )
 }
 

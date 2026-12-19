@@ -272,7 +272,6 @@ function HabitCard({ habit, onEdit, onDelete }: { habit: Habit; onEdit: () => vo
                 disabled={future || !day.scheduled}
                 onClick={() => toggleHabitCompletion(habit.id, day.key)}
                 aria-pressed={day.completed}
-                aria-label={`${day.date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}: ${day.completed ? 'completed' : 'not completed'}`}
                 title={`${day.key}${day.completed ? ' · completed' : ''}`}
                 className={cn(
                   'flex h-[54px] flex-col items-center justify-center gap-1 rounded-[10px] border text-center transition-colors',
@@ -287,6 +286,10 @@ function HabitCard({ habit, onEdit, onDelete }: { habit: Habit; onEdit: () => vo
               >
                 <span className="text-[0.62rem] font-bold uppercase">{day.label}</span>
                 <span className="text-xs font-extrabold tabular">{day.date.getDate()}</span>
+                <span className="sr-only">
+                  , {day.date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}:{' '}
+                  {day.completed ? 'completed' : 'not completed'}
+                </span>
               </button>
             )
           })}

@@ -10,6 +10,7 @@ import {
   useEdgesState,
   useNodesState,
   useReactFlow,
+  useViewport,
   type Connection,
   type Edge,
   type Node,
@@ -62,6 +63,10 @@ type MindMapFlowNode = Node<MindMapNodeData, 'mindMap'>
 
 function MindMapNodeCard({ data, selected }: NodeProps<MindMapFlowNode>) {
   const { node, isRoot, childCount, hiddenChildCount, onAddChild, onToggleCollapse } = data
+  const { zoom } = useViewport()
+  // At fit-to-screen zoom the node card is scaled down; keep the larger inspector
+  // controls as the target and only show inline node actions once they are tappable.
+  const showNodeActions = zoom >= 0.76
   const accent = node.color ?? '#1b7a67'
   return (
     <div
@@ -93,50 +98,52 @@ function MindMapNodeCard({ data, selected }: NodeProps<MindMapFlowNode>) {
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 text-[0.8rem] font-bold leading-snug tracking-[-0.01em]">{node.text}</p>
         {node.description ? (
-          <p className="mt-0.5 line-clamp-1 text-[0.66rem] leading-relaxed" style={{ color: isRoot ? 'rgba(255,255,255,0.72)' : 'var(--wn-faint)' }}>
+          <p className="mt-0.5 line-clamp-1 text-[0.66rem] leading-relaxed" style={{ color: isRoot ? 'rgba(255,255,255,0.92)' : 'var(--wn-faint)' }}>
             {node.description}
           </p>
         ) : null}
       </div>
-      <div className="nodrag nopan flex shrink-0 flex-col gap-1">
-        <button
-          type="button"
-          onClick={(event) => {
-            event.stopPropagation()
-            onAddChild(node.id)
-          }}
-          onPointerDown={(event) => event.stopPropagation()}
-          className="inline-flex size-6 items-center justify-center rounded-[7px] transition-colors"
-          style={{
-            backgroundColor: isRoot ? 'rgba(255,255,255,0.16)' : 'var(--wn-muted)',
-            color: isRoot ? '#ffffff' : 'var(--wn-ink-soft)',
-          }}
-          aria-label={`Add child idea to ${node.text}`}
-          title="Add child idea"
-        >
-          <Plus className="size-3.5" aria-hidden="true" />
-        </button>
-        {childCount > 0 ? (
+      {showNodeActions ? (
+        <div className="nodrag nopan flex shrink-0 flex-col gap-1">
           <button
             type="button"
             onClick={(event) => {
               event.stopPropagation()
-              onToggleCollapse(node.id)
+              onAddChild(node.id)
             }}
             onPointerDown={(event) => event.stopPropagation()}
-            className="inline-flex h-5 items-center justify-center gap-0.5 rounded-[6px] px-1 text-[0.58rem] font-bold transition-colors"
+            className="inline-flex size-8 items-center justify-center rounded-[8px] transition-colors"
             style={{
               backgroundColor: isRoot ? 'rgba(255,255,255,0.16)' : 'var(--wn-muted)',
               color: isRoot ? '#ffffff' : 'var(--wn-ink-soft)',
             }}
-            aria-label={node.collapsed ? `Expand ${hiddenChildCount} hidden branches of ${node.text}` : `Collapse branches of ${node.text}`}
-            title={node.collapsed ? `Expand ${hiddenChildCount} hidden node${hiddenChildCount === 1 ? '' : 's'}` : 'Collapse branches'}
+            aria-label={`Add child idea to ${node.text}`}
+            title="Add child idea"
           >
-            {node.collapsed ? <ChevronRight className="size-3" aria-hidden="true" /> : <ChevronDown className="size-3" aria-hidden="true" />}
-            {node.collapsed ? hiddenChildCount : childCount}
+            <Plus className="size-3.5" aria-hidden="true" />
           </button>
-        ) : null}
-      </div>
+          {childCount > 0 ? (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation()
+                onToggleCollapse(node.id)
+              }}
+              onPointerDown={(event) => event.stopPropagation()}
+              className="inline-flex h-8 min-w-8 items-center justify-center gap-0.5 rounded-[8px] px-1 text-[0.62rem] font-bold transition-colors"
+              style={{
+                backgroundColor: isRoot ? 'rgba(255,255,255,0.16)' : 'var(--wn-muted)',
+                color: isRoot ? '#ffffff' : 'var(--wn-ink-soft)',
+              }}
+              aria-label={node.collapsed ? `Expand ${hiddenChildCount} hidden branch${hiddenChildCount === 1 ? '' : 'es'} of ${node.text}` : `Collapse ${childCount} branch${childCount === 1 ? '' : 'es'} of ${node.text}`}
+              title={node.collapsed ? `Expand ${hiddenChildCount} hidden node${hiddenChildCount === 1 ? '' : 's'}` : 'Collapse branches'}
+            >
+              {node.collapsed ? <ChevronRight className="size-3" aria-hidden="true" /> : <ChevronDown className="size-3" aria-hidden="true" />}
+              {node.collapsed ? hiddenChildCount : childCount}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       <Handle type="source" position={Position.Right} id="out" style={{ backgroundColor: accent }} />
     </div>
   )
@@ -259,6 +266,10 @@ function MindMapEditor({ map }: { map: MindMap }) {
   const [exportBusy, setExportBusy] = useState(false)
 
   const selectedNode = useMemo(() => map.nodes.find((node) => node.id === selectedNodeId) ?? map.nodes[0], [map.nodes, selectedNodeId])
+  const selectedChildCount = useMemo(
+    () => (selectedNode ? map.nodes.filter((node) => node.parentId === selectedNode.id).length : 0),
+    [map.nodes, selectedNode],
+  )
   const layout = useMemo(() => computeLayout(map), [map])
   const project = projects.find((item) => item.id === map.projectId)
 
@@ -490,7 +501,7 @@ function MindMapEditor({ map }: { map: MindMap }) {
             />
             <div className="mt-0.5 flex flex-wrap items-center gap-2 px-1 text-[0.7rem] text-faint">
               {project ? (
-                <Link to={`/app/projects/${project.id}/overview`} className="inline-flex items-center gap-1.5 font-semibold hover:text-ink">
+                <Link to={`/app/projects/${project.id}/overview`} className="inline-flex min-h-6 items-center gap-1.5 rounded-[4px] py-0.5 font-semibold hover:text-ink">
                   <span className="size-1.5 rounded-full" style={{ backgroundColor: project.color }} aria-hidden="true" />
                   {project.name}
                 </Link>
@@ -678,11 +689,27 @@ function MindMapEditor({ map }: { map: MindMap }) {
                   </div>
                 ) : null}
 
-                <div className="flex gap-2 border-t border-line pt-3.5">
+                <div className="flex flex-wrap gap-2 border-t border-line pt-3.5">
                   <Button variant="secondary" size="sm" className="flex-1" onClick={() => handleAddChild(selectedNode.id)}>
                     <Plus className="size-3.5" aria-hidden="true" />
                     Add child
                   </Button>
+                  {selectedChildCount > 0 ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="flex-1"
+                      onClick={() => updateMindMapNode(map.id, selectedNode.id, { collapsed: !selectedNode.collapsed })}
+                      title={selectedNode.collapsed ? 'Show collapsed branches' : 'Hide child branches'}
+                    >
+                      {selectedNode.collapsed ? (
+                        <ChevronRight className="size-3.5" aria-hidden="true" />
+                      ) : (
+                        <ChevronDown className="size-3.5" aria-hidden="true" />
+                      )}
+                      {selectedNode.collapsed ? 'Expand' : 'Collapse'}
+                    </Button>
+                  ) : null}
                   <Button
                     variant="danger-ghost"
                     size="sm"
@@ -723,7 +750,7 @@ function MindMapEditor({ map }: { map: MindMap }) {
                 </Button>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                <Badge tone="outline">Collapse branches with the number button</Badge>
+                <Badge tone="outline">Collapse branches from the inspector</Badge>
                 <Badge tone="outline">Drag nodes to reposition</Badge>
               </div>
             </div>

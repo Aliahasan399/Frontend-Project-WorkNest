@@ -146,8 +146,9 @@ export function SidebarContent({
             <LogoMark className="size-9" />
           </Link>
         ) : (
-          <Link to="/app" onClick={onNavigate} aria-label="WorkNest dashboard">
+          <Link to="/app" onClick={onNavigate}>
             <Logo inverted />
+            <span className="sr-only"> — open dashboard</span>
           </Link>
         )}
         {onClose ? (
@@ -173,11 +174,12 @@ export function SidebarContent({
                   'flex w-full items-center gap-2.5 rounded-[11px] border border-sidebar-line bg-sidebar-raised/70 p-2 text-left outline-none transition-colors hover:bg-sidebar-raised focus-visible:ring-2 focus-visible:ring-[#8ee0c8]',
                   collapsed && 'justify-center border-transparent bg-transparent p-0 hover:bg-transparent',
                 )}
-                aria-label={`Switch workspace. Current: ${activeWorkspace.name}`}
+                aria-label={collapsed ? `Switch workspace. Current: ${activeWorkspace.name}` : undefined}
               >
                 <WorkspaceGlyph icon={activeWorkspace.icon} color={activeWorkspace.color} size="sm" className="ring-1 ring-white/10" />
                 {!collapsed ? (
                   <>
+                    <span className="sr-only">Switch workspace. Current: </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[0.8rem] font-bold text-sidebar-ink">{activeWorkspace.name}</span>
                       <span className="block truncate text-[0.64rem] text-sidebar-muted">
@@ -226,7 +228,7 @@ export function SidebarContent({
 
       <nav className="no-scrollbar mt-2 min-h-0 flex-1 overflow-y-auto px-3 pb-4" aria-label="Main navigation">
         {!collapsed ? (
-          <p className="mb-1.5 mt-3 px-2.5 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-sidebar-muted/70">Workspace</p>
+          <p className="mb-1.5 mt-3 px-2.5 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-sidebar-muted">Workspace</p>
         ) : (
           <div className="mx-auto my-3 h-px w-6 bg-sidebar-line" />
         )}
@@ -238,7 +240,7 @@ export function SidebarContent({
 
         {activeProjects.length > 0 && !collapsed ? (
           <>
-            <p className="mb-1.5 mt-5 px-2.5 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-sidebar-muted/70">
+            <p className="mb-1.5 mt-5 px-2.5 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-sidebar-muted">
               Projects
             </p>
             <div className="space-y-0.5">
@@ -264,7 +266,7 @@ export function SidebarContent({
         ) : null}
 
         {!collapsed ? (
-          <p className="mb-1.5 mt-5 px-2.5 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-sidebar-muted/70">Flow</p>
+          <p className="mb-1.5 mt-5 px-2.5 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-sidebar-muted">Flow</p>
         ) : (
           <div className="mx-auto my-3 h-px w-6 bg-sidebar-line" />
         )}
@@ -275,7 +277,7 @@ export function SidebarContent({
         </div>
 
         {!collapsed ? (
-          <p className="mb-1.5 mt-5 px-2.5 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-sidebar-muted/70">Manage</p>
+          <p className="mb-1.5 mt-5 px-2.5 text-[0.62rem] font-bold uppercase tracking-[0.14em] text-sidebar-muted">Manage</p>
         ) : (
           <div className="mx-auto my-3 h-px w-6 bg-sidebar-line" />
         )}
@@ -308,11 +310,12 @@ export function SidebarContent({
                   'flex w-full items-center gap-2.5 rounded-[11px] p-1.5 text-left outline-none transition-colors hover:bg-sidebar-raised focus-visible:ring-2 focus-visible:ring-[#8ee0c8]',
                   collapsed && 'justify-center',
                 )}
-                aria-label="Account menu"
+                title={collapsed ? 'Account menu' : undefined}
               >
                 <Avatar name={currentUser.name} color={currentUser.color} initials={currentUser.initials} size="sm" className="ring-sidebar" />
                 {!collapsed ? (
                   <span className="min-w-0 flex-1">
+                    <span className="sr-only">Account menu for </span>
                     <span className="flex items-center gap-1.5">
                       <span className="truncate text-[0.78rem] font-bold text-sidebar-ink">{currentUser.name}</span>
                       {currentUser.isGuest ? <Badge tone="outline" className="border-sidebar-line text-sidebar-muted">Guest</Badge> : null}

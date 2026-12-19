@@ -495,7 +495,7 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="mt-3 h-[168px] w-full" aria-hidden="true">
+            <div className="mt-3 h-[168px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={trend} margin={{ top: 8, right: 4, left: -28, bottom: 0 }}>
                   <CartesianGrid vertical={false} stroke="var(--wn-line)" strokeDasharray="3 3" />

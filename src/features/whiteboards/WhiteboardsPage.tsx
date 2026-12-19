@@ -115,8 +115,8 @@ export default function WhiteboardsPage() {
             const stickies = board.elements.filter((element) => element.type === 'sticky').slice(0, 3)
             return (
               <article key={board.id} className="surface-card group relative flex flex-col p-4">
-                <Link to={`/app/whiteboards/${board.id}`} className="block outline-none focus-visible:rounded-[12px] focus-visible:ring-2 focus-visible:ring-[var(--wn-focus)]">
-                  <div className="dot-grid relative flex h-36 items-center justify-center overflow-hidden rounded-[12px] border border-line bg-[#f8f7f3]">
+                <Link to={`/app/whiteboards/${board.id}`} aria-label={`Open whiteboard: ${board.title}`} className="block rounded-[12px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--wn-focus)]">
+                  <div className="dot-grid relative flex h-36 items-center justify-center overflow-hidden rounded-[12px] border border-line bg-[#f8f7f3]" aria-hidden="true">
                     {stickies.length > 0 ? (
                       stickies.map((sticky, index) => (
                         <span

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { MousePointer2 } from 'lucide-react'
 import { prefersReducedMotion } from '@/lib/utils'
 
@@ -25,7 +25,7 @@ export function DemoCursors({
   enabled: boolean
 }) {
   const cursorRefs = useRef<Array<HTMLDivElement | null>>([])
-  const visibleParticipants = participants.slice(0, 2)
+  const visibleParticipants = useMemo(() => participants.slice(0, 2), [participants])
   const reducedMotion = prefersReducedMotion()
 
   useEffect(() => {
@@ -60,7 +60,7 @@ export function DemoCursors({
     }
     frame = requestAnimationFrame(animate)
     return () => cancelAnimationFrame(frame)
-  }, [enabled, reducedMotion, visibleParticipants.length, containerRef])
+  }, [enabled, reducedMotion, visibleParticipants, containerRef])
 
   if (!enabled) return null
 

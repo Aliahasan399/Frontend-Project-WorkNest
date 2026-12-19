@@ -34,7 +34,7 @@ import { toast } from 'sonner'
 import type { CalendarEvent, CalendarEventType } from '@/types/domain'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Checkbox, Tabs, TabsList, TabsTrigger } from '@/components/ui/controls'
+import { Checkbox, SegmentedControl } from '@/components/ui/controls'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { EmptyState } from '@/components/ui/feedback'
 import { Field, Input, Textarea, describedBy } from '@/components/ui/input'
@@ -494,7 +494,7 @@ export function CalendarWorkspace({ lockedProjectId }: { lockedProjectId?: strin
       )}
       title={`${item.allDay ? '' : `${format(item.start, 'h:mm a')} · `}${item.title}`}
     >
-      {!item.allDay && !compact ? <span className="mr-1 opacity-70">{format(item.start, 'h:mm')}</span> : null}
+      {!item.allDay && !compact ? <span className="mr-1">{format(item.start, 'h:mm')}</span> : null}
       {item.title}
     </button>
   )
@@ -518,15 +518,12 @@ export function CalendarWorkspace({ lockedProjectId }: { lockedProjectId?: strin
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Tabs value={view} onValueChange={(value) => setView(value as CalendarView)}>
-            <TabsList>
-              {(Object.keys(VIEW_LABELS) as CalendarView[]).map((key) => (
-                <TabsTrigger key={key} value={key}>
-                  {VIEW_LABELS[key]}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+          <SegmentedControl
+            ariaLabel="Calendar view"
+            value={view}
+            onValueChange={setView}
+            options={(Object.keys(VIEW_LABELS) as CalendarView[]).map((key) => ({ value: key, label: VIEW_LABELS[key] }))}
+          />
           {!lockedProjectId ? (
             <div className="w-[150px]">
               <SimpleSelect value={projectFilter} onValueChange={setProjectFilter} options={projectOptions} ariaLabel="Filter calendar by project" className="h-9 text-xs" />

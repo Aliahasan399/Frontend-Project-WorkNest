@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { AnimatePresence, motion } from 'motion/react'
 import {
   ArrowRight,
   Check,
@@ -289,13 +288,13 @@ export default function WelcomePage() {
           </div>
 
           <div className="relative my-8 max-w-[580px]">
-            <h1 className="font-display text-[2.9rem] font-semibold leading-[1.04] tracking-[-0.035em] text-sidebar-ink xl:text-[3.5rem]">
+            <p className="font-display text-[2.9rem] font-semibold leading-[1.04] tracking-[-0.035em] text-sidebar-ink xl:text-[3.5rem]">
               One workspace.
               <br />
               Every idea.
               <br />
               <span className="italic text-[#8ee0c8]">Better teamwork.</span>
-            </h1>
+            </p>
             <p className="mt-5 max-w-[48ch] text-pretty text-[0.95rem] leading-relaxed text-sidebar-muted">
               Plan projects, write docs, sketch ideas and protect your focus in one calm place — built to feel alive
               before you connect a single backend.
@@ -354,9 +353,9 @@ export default function WelcomePage() {
               <Badge tone="accent">Demo entry</Badge>
               <span className="text-xs font-medium text-faint">No password · No cloud account</span>
             </div>
-            <h2 className="mt-4 text-[1.75rem] font-extrabold leading-tight tracking-[-0.035em] sm:text-[2rem]">
+            <h1 className="mt-4 text-[1.75rem] font-extrabold leading-tight tracking-[-0.035em] sm:text-[2rem]">
               Pick a profile. Step into a workspace.
-            </h2>
+            </h1>
             <p className="mt-2 max-w-[56ch] text-sm leading-relaxed text-faint">
               WorkNest is a frontend-only portfolio project. These demo profiles help you experience every corner of the
               workspace without pretending to be secure authentication.
@@ -364,7 +363,7 @@ export default function WelcomePage() {
 
             <div className="mt-7">
               <div className="mb-2.5 flex items-center justify-between">
-                <h3 className="text-[0.8rem] font-bold text-ink-soft">1. Who are you working as?</h3>
+                <h2 className="text-[0.8rem] font-bold text-ink-soft">1. Who are you working as?</h2>
                 <span className="text-[0.7rem] font-medium text-faint">Demo profiles</span>
               </div>
               <div className="grid gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="Demo profile">
@@ -411,7 +410,7 @@ export default function WelcomePage() {
             </div>
 
             <div className="mt-6">
-              <h3 className="mb-2.5 text-[0.8rem] font-bold text-ink-soft">2. How do you want to begin?</h3>
+              <h2 className="mb-2.5 text-[0.8rem] font-bold text-ink-soft">2. How do you want to begin?</h2>
               <div className="space-y-2" role="radiogroup" aria-label="Starting workspace">
                 {(
                   [
@@ -473,34 +472,26 @@ export default function WelcomePage() {
                           </span>
                         </span>
                       </button>
-                      <AnimatePresence initial={false}>
-                        {option.id === 'create' && active && !isGuest ? (
-                          <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: 'auto', opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                            className="overflow-hidden"
-                          >
-                            <div className="px-3 pb-1 pt-2.5">
-                              <Field label="Workspace name" htmlFor="sample-workspace-name" error={nameError}>
-                                <Input
-                                  id="sample-workspace-name"
-                                  value={workspaceName}
-                                  onChange={(event) => {
-                                    setWorkspaceName(event.target.value)
-                                    if (nameError) setNameError(null)
-                                  }}
-                                  maxLength={60}
-                                  placeholder="My Studio"
-                                  aria-invalid={Boolean(nameError)}
-                                  aria-describedby={describedBy('sample-workspace-name', nameError)}
-                                />
-                              </Field>
-                            </div>
-                          </motion.div>
-                        ) : null}
-                      </AnimatePresence>
+                      {option.id === 'create' && active && !isGuest ? (
+                        <div className="wn-panel-in overflow-hidden">
+                          <div className="px-3 pb-1 pt-2.5">
+                            <Field label="Workspace name" htmlFor="sample-workspace-name" error={nameError}>
+                              <Input
+                                id="sample-workspace-name"
+                                value={workspaceName}
+                                onChange={(event) => {
+                                  setWorkspaceName(event.target.value)
+                                  if (nameError) setNameError(null)
+                                }}
+                                maxLength={60}
+                                placeholder="My Studio"
+                                aria-invalid={Boolean(nameError)}
+                                aria-describedby={describedBy('sample-workspace-name', nameError)}
+                              />
+                            </Field>
+                          </div>
+                        </div>
+                      ) : null}
                     </div>
                   )
                 })}

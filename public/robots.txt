@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+# WorkNest is a single-page demo app. Block nothing that the app needs.

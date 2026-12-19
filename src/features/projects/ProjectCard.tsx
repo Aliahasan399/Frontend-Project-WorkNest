@@ -38,7 +38,6 @@ export function ProjectCard({
         'surface-card group flex min-w-0 flex-col p-4 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-float sm:p-5',
         className,
       )}
-      aria-label={`Open project ${project.name}`}
     >
       <div className="flex items-start gap-3">
         <span

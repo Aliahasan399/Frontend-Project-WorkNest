@@ -1,0 +1,175 @@
+import { test, expect, type Page } from '@playwright/test'
+
+async function enterAsAlex(page: Page) {
+  await page.goto('/')
+  await page.getByRole('button', { name: /Enter as Alex Morgan/i }).click()
+  await page.waitForURL('**/app')
+  const skip = page.getByRole('button', { name: 'Skip tour' })
+  await skip.waitFor({ state: 'visible', timeout: 4000 }).catch(() => undefined)
+  if (await skip.isVisible().catch(() => false)) await skip.click()
+  await expect(page.locator('main h1')).toContainText('Alex')
+}
+
+test.describe('Production release smoke (local preview or PLAYWRIGHT_BASE_URL)', () => {
+  test('fresh profile: metadata, deep links, refresh, all major routes, mobile nav and console/network health', async ({ page }) => {
+    test.setTimeout(180_000)
+    const consoleErrors: string[] = []
+    const failedRequests: string[] = []
+    const badResponses: string[] = []
+    page.on('console', (message) => {
+      if (message.type() === 'error') consoleErrors.push(message.text().slice(0, 300))
+    })
+    page.on('pageerror', (error) => consoleErrors.push(`PAGEERROR ${error.message.slice(0, 300)}`))
+    page.on('requestfailed', (request) => {
+      if (!request.url().endsWith('/favicon.ico')) {
+        failedRequests.push(`${request.method()} ${request.url()} ${request.failure()?.errorText ?? ''}`)
+      }
+    })
+    page.on('response', (response) => {
+      const url = response.url()
+      if (response.status() >= 400 && !url.endsWith('/favicon.ico')) {
+        badResponses.push(`${response.status()} ${url}`)
+      }
+    })
+
+    // Welcome + static metadata/assets.
+    await page.goto('/')
+    await expect(page.getByRole('heading', { name: /Pick a profile/ })).toBeVisible()
+    await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.webmanifest')
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', '/og-cover.png')
+    for (const asset of ['/manifest.webmanifest', '/og-cover.png', '/favicon.svg', '/robots.txt', '/icon-192.png', '/icon-512.png']) {
+      const response = await page.request.get(asset)
+      expect(response.status(), `asset ${asset}`).toBe(200)
+    }
+
+    // Signed-out deep link must resolve to the SPA shell and redirect to welcome.
+    await page.goto('/app/projects/p-web/board')
+    await page.waitForURL('**/')
+    await expect(page.getByRole('heading', { name: /Pick a profile/ })).toBeVisible()
+
+    await enterAsAlex(page)
+    await expect(page.getByRole('heading', { name: 'Daily overview' })).toBeVisible()
+
+    // Workspace switching.
+    await page.getByRole('button', { name: /Switch workspace\. Current: Development Team/ }).click()
+    await page.getByRole('menuitem', { name: /University Project/ }).click()
+    await expect(page.getByRole('button', { name: /Switch workspace\. Current: University Project/ })).toBeVisible()
+    await page.getByRole('button', { name: /Switch workspace\. Current: University Project/ }).click()
+    await page.getByRole('menuitem', { name: /Development Team/ }).click()
+    await expect(page.getByRole('button', { name: /Switch workspace\. Current: Development Team/ })).toBeVisible()
+
+    // Projects + Kanban + task drawer + direct refresh.
+    await page.goto('/app/projects')
+    await expect(page.getByRole('heading', { name: 'Projects', level: 1 })).toBeVisible()
+    await page.goto('/app/projects/p-web/board')
+    await expect(page.getByRole('heading', { name: 'Website Redesign', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'In Progress', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: /Open task: Send updated sitemap to stakeholders/ }).click()
+    await expect(page.getByRole('dialog').getByLabel('Task title')).toHaveValue('Send updated sitemap to stakeholders')
+    await page.getByRole('button', { name: 'Close task details' }).click()
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'In Progress', exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Open task: Send updated sitemap to stakeholders/ })).toBeVisible()
+
+    // Documents + editor + direct refresh.
+    await page.goto('/app/documents')
+    await expect(page.getByRole('heading', { name: 'Documents', level: 1 })).toBeVisible()
+    await page.getByRole('link', { name: /Website Redesign Brief/ }).first().click()
+    await page.waitForURL(/\/app\/documents\/doc-web-brief/)
+    await expect(page.locator('.wn-prose[contenteditable="true"]')).toContainText('Why we are redesigning')
+    await page.reload()
+    await expect(page.locator('.wn-prose[contenteditable="true"]')).toContainText('Why we are redesigning')
+
+    // Whiteboard + direct refresh.
+    await page.goto('/app/whiteboards/wb-homepage')
+    await expect(page.getByTestId('whiteboard-canvas')).toBeVisible()
+    await expect(page.getByText('12 elements', { exact: true })).toBeVisible()
+    await page.reload()
+    await expect(page.getByTestId('whiteboard-canvas')).toBeVisible()
+
+    // Mind map + direct refresh.
+    await page.goto('/app/mindmaps/mm-site')
+    await expect(page.getByLabel('Mind map title')).toHaveValue('Website Architecture')
+    await expect(page.locator('[data-testid^="mindmap-node-"]').first()).toBeVisible({ timeout: 15_000 })
+    await page.reload()
+    await expect(page.locator('[data-testid^="mindmap-node-"]').first()).toBeVisible({ timeout: 15_000 })
+
+    // Calendar.
+    await page.goto('/app/calendar')
+    await expect(page.getByRole('heading', { name: 'Calendar', level: 1 })).toBeVisible()
+    await expect(page.getByText('Send updated sitemap to stakeholders').first()).toBeVisible()
+
+    // Focus timer: start, pause, reset (no session completed).
+    await page.goto('/app/focus')
+    await expect(page.getByRole('heading', { name: 'Focus', level: 1 })).toBeVisible()
+    await page.getByRole('button', { name: 'Start focus' }).click()
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible()
+    await page.getByRole('button', { name: 'Pause' }).click()
+    await expect(page.getByRole('button', { name: 'Resume' })).toBeVisible()
+    await page.getByRole('button', { name: 'Reset' }).click()
+    await expect(page.getByRole('button', { name: 'Start focus' })).toBeVisible()
+
+    // Habits.
+    await page.goto('/app/habits')
+    await expect(page.getByRole('heading', { name: 'Habits & goals', level: 1 })).toBeVisible()
+    await expect(page.getByText('Deep work sessions').first()).toBeVisible()
+
+    // Notifications drawer.
+    await page.getByRole('button', { name: /Notifications/ }).click()
+    await expect(page.getByRole('dialog').getByText('Notifications', { exact: true }).first()).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toBeHidden()
+
+    // Settings + persistence after refresh + workspace export download available.
+    await page.goto('/app/settings?tab=data')
+    await expect(page.getByRole('heading', { name: 'Local storage' })).toBeVisible()
+    await expect(page.getByText('IndexedDB saved')).toBeVisible()
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Local storage' })).toBeVisible()
+    await expect(page.locator('main h1')).toContainText('Settings')
+
+    // Mobile navigation drawer.
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/app')
+    await page.getByRole('button', { name: 'Open navigation menu' }).click()
+    const drawer = page.getByRole('dialog', { name: 'Navigation' })
+    await expect(drawer).toBeVisible()
+    await drawer.getByRole('link', { name: 'My Day' }).click()
+    await page.waitForURL('**/app/my-day')
+    await expect(page.getByRole('heading', { name: 'My Day', level: 1 })).toBeVisible()
+    const overflow = await page.evaluate(() => ({ body: document.body.scrollWidth, viewport: document.documentElement.clientWidth }))
+    expect(overflow.body).toBeLessThanOrEqual(overflow.viewport + 1)
+
+    expect(consoleErrors, `console errors: ${consoleErrors.join(' | ')}`).toEqual([])
+    expect(failedRequests, `failed requests: ${failedRequests.join(' | ')}`).toEqual([])
+    expect(badResponses, `HTTP >= 400 responses: ${badResponses.join(' | ')}`).toEqual([])
+  })
+
+  test('existing profile: stored session and domain edits survive a new page and reload', async ({ page, context }) => {
+    await enterAsAlex(page)
+    await page.goto('/app/projects/p-web/board')
+    await page.getByRole('button', { name: /Open task: Send updated sitemap to stakeholders/ }).click()
+    const panel = page.getByRole('dialog')
+    await expect(panel.getByLabel('Task title')).toHaveValue('Send updated sitemap to stakeholders')
+    await page.keyboard.press('Escape')
+    await expect(panel).toBeHidden()
+
+    // Make a persisted domain change through the real UI: add a custom task to My Day.
+    await page.goto('/app')
+    await page.getByLabel('Add a task to My Day').fill('Phase 3 existing profile check')
+    await page.getByRole('button', { name: 'Add to My Day', exact: true }).last().click()
+    await expect(page.getByText('Phase 3 existing profile check').first()).toBeVisible()
+    await page.waitForTimeout(900)
+
+    // Same browser profile, new page: session cookie/localStorage + IndexedDB are reused.
+    const returning = await context.newPage()
+    await returning.goto('/')
+    await expect(returning.getByRole('button', { name: /Continue as Alex/ })).toBeVisible()
+    await returning.goto('/app')
+    await expect(returning.locator('main h1')).toContainText('Alex')
+    await expect(returning.getByText('Phase 3 existing profile check').first()).toBeVisible()
+    await returning.reload()
+    await expect(returning.getByText('Phase 3 existing profile check').first()).toBeVisible()
+    await returning.close()
+  })
+})
