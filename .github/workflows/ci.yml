@@ -6,6 +6,7 @@ on:
       - main
       - phase-2/engineering-quality
       - phase-3/production-release
+      - phase-4/public-launch
   pull_request:
   workflow_dispatch:
 
@@ -26,6 +27,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - run: npm run build
+      - run: npm run verify:deploy-config
       - name: Verify build artifacts
         run: |
           test -f dist/index.html
