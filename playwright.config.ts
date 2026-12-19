@@ -6,6 +6,7 @@ const externalBaseUrl = process.env.PLAYWRIGHT_BASE_URL?.replace(/\/$/, '')
 
 export default defineConfig({
   testDir: './e2e',
+  testIgnore: /github-pages\.spec\.ts/,
   fullyParallel: false,
   workers: 1,
   timeout: 60_000,
