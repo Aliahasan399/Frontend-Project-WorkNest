@@ -1,19 +1,24 @@
 // Verifies real service-worker replacement: build v1, load it, rebuild with a new
-// build id against the same preview server, update the registration, confirm the old
-// cache is removed and the app shell still loads offline.
-// Usage: npm run verify:sw-update
+// build id against the same server, update the registration, confirm the old cache is
+// removed and the app shell still loads offline.
+// Usage:
+//   npm run verify:sw-update          # root base (Vercel/Netlify/local preview)
+//   npm run verify:sw-update:pages    # GitHub Pages base /Frontend-Project-WorkNest/
 import { execSync, spawn } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chromium } from '@playwright/test'
 
-const port = 4183
-const baseUrl = `http://127.0.0.1:${port}`
+const pagesMode = process.argv.includes('--pages') || process.env.GITHUB_PAGES === 'true'
+const basePath = pagesMode ? '/Frontend-Project-WorkNest/' : '/'
+const port = pagesMode ? 4184 : 4183
+const origin = `http://127.0.0.1:${port}`
+const baseUrl = `${origin}${basePath}`
 
 function build(extraEnv = {}) {
   execSync('npm run build', {
     stdio: 'pipe',
-    env: { ...process.env, ...extraEnv },
+    env: { ...process.env, GITHUB_PAGES: pagesMode ? 'true' : 'false', ...extraEnv },
   })
 }
 
@@ -42,9 +47,17 @@ const firstBuildId = readBuildId()
 const viteBin = resolve('node_modules/vite/bin/vite.js')
 if (!existsSync(viteBin)) throw new Error('Vite CLI not found')
 
-const server = spawn(process.execPath, [viteBin, 'preview', '--host', '127.0.0.1', '--port', String(port)], {
-  stdio: 'ignore',
-})
+let server
+if (pagesMode) {
+  server = spawn(process.execPath, [resolve('scripts/serve-gh-pages.mjs')], {
+    stdio: 'ignore',
+    env: { ...process.env, GH_PAGES_PORT: String(port) },
+  })
+} else {
+  server = spawn(process.execPath, [viteBin, 'preview', '--host', '127.0.0.1', '--port', String(port)], {
+    stdio: 'ignore',
+  })
+}
 
 let browser
 try {
@@ -52,11 +65,26 @@ try {
   browser = await chromium.launch()
   const context = await browser.newContext()
   const page = await context.newPage()
-  await page.goto(`${baseUrl}/`)
+  await page.goto(baseUrl)
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready
   })
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, undefined, { timeout: 15_000 })
+
+  const firstRegistration = await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration()
+    return {
+      scope: registration?.scope ?? null,
+      scriptURL: navigator.serviceWorker.controller?.scriptURL ?? null,
+    }
+  })
+  if (new URL(firstRegistration.scope ?? '', origin).pathname !== basePath) {
+    throw new Error(`Unexpected service worker scope: ${firstRegistration.scope}`)
+  }
+  if (new URL(firstRegistration.scriptURL ?? '', origin).pathname !== `${basePath}sw.js`) {
+    throw new Error(`Unexpected service worker script URL: ${firstRegistration.scriptURL}`)
+  }
+
   const firstCache = `worknest-shell-${firstBuildId}`
   await page.waitForFunction(async (expected) => (await caches.keys()).includes(expected), firstCache, {
     timeout: 15_000,
@@ -111,6 +139,13 @@ try {
     }
     return output
   })
+  for (const paths of Object.values(cacheEntries)) {
+    for (const path of paths) {
+      if (!path.startsWith(basePath)) {
+        throw new Error(`Cache entry escaped base path ${basePath}: ${path}`)
+      }
+    }
+  }
   const controllerUrl = await page.evaluate(() => navigator.serviceWorker.controller?.scriptURL ?? null)
   const consoleErrors = []
   const failedRequests = []
@@ -151,6 +186,9 @@ try {
   console.log(
     JSON.stringify(
       {
+        hosting: pagesMode ? 'github-pages-base' : 'root',
+        basePath,
+        firstRegistration,
         firstCache,
         secondCache,
         cacheKeysAfterUpdate,

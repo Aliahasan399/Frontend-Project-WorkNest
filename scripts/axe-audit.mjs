@@ -6,7 +6,8 @@ import { chromium } from '@playwright/test'
 
 const require = createRequire(import.meta.url)
 const axePath = require.resolve('axe-core/axe.min.js')
-const baseUrl = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : 'http://127.0.0.1:4173'
+const rawBaseUrl = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2] : 'http://127.0.0.1:4173'
+const baseUrl = rawBaseUrl.replace(/\/+$/, '')
 const jsonFlag = process.argv.indexOf('--json')
 const jsonPath = jsonFlag >= 0 ? process.argv[jsonFlag + 1] : null
 
@@ -73,6 +74,12 @@ if (await skip.isVisible().catch(() => false)) await skip.click()
 
 for (const [route, label] of routes) {
   await page.goto(`${baseUrl}${route}`)
+  // On GitHub Pages a direct nested request is answered by 404.html and client-restored;
+  // wait for the clean route URL before auditing so lazy content has mounted.
+  const expectedPath = new URL(route, 'https://example.invalid').pathname
+  await page
+    .waitForFunction((path) => window.location.pathname.endsWith(path), expectedPath, { timeout: 5000 })
+    .catch(() => undefined)
   await page.waitForTimeout(route.includes('whiteboards/wb') || route.includes('mindmaps/mm') ? 1100 : 600)
   if (route.includes('?task=')) {
     const close = page.getByRole('button', { name: 'Close task details' })
