@@ -6,7 +6,7 @@ WorkNest is a premium, frontend-only collaborative workspace for students, devel
 
 It is built like real software rather than a set of static screens: one normalized domain model powers every view, edits persist to IndexedDB, and same-origin browser tabs genuinely synchronize through `BroadcastChannel`.
 
-> **Portfolio release pack:** [Phase 5 GitHub Pages report](docs/phase-5/REPORT.md) · [Phase 3 release report](docs/phase-3/REPORT.md) · [Deployment guide](docs/DEPLOYMENT.md) · [Demo script (≈2:45)](docs/DEMO_SCRIPT.md) · [Practical learning track](docs/LEARNING_TRACK.md) · [Interview preparation guide](docs/INTERVIEW_PREPARATION.md)
+> **Portfolio release pack:** [Phase 5 GitHub Pages report](docs/phase-5/REPORT.md) · [Phase 5 PR #3](https://github.com/Aliahasan399/Frontend-Project-WorkNest/pull/3) · [Phase 3 release report](docs/phase-3/REPORT.md) · [Deployment guide](docs/DEPLOYMENT.md) · [Demo script (≈2:45)](docs/DEMO_SCRIPT.md) · [Practical learning track](docs/LEARNING_TRACK.md) · [Interview preparation guide](docs/INTERVIEW_PREPARATION.md)
 >
 > **Repository:** https://github.com/Aliahasan399/Frontend-Project-WorkNest  
 > **Live demo:** GitHub Pages deployment from `main` is configured for `https://aliahasan399.github.io/Frontend-Project-WorkNest/` (`phase-5/github-pages-deployment` PR awaiting authorization/merge). The link is marked live in this README only after the first workflow deployment and live verification pass.  

@@ -1,6 +1,6 @@
 # WorkNest Phase 5 — GitHub Pages Deployment & Public Release
 
-Status as of 2026-12-19 (pre-live verification): **implementation and local verification complete on `phase-5/github-pages-deployment`; PR open, not merged; live GitHub Pages verification and `v1.0.0` tag pending user authorization to merge.**
+Status as of 2026-12-19 (pre-live verification): **implementation and local verification complete; PR [#3](https://github.com/Aliahasan399/Frontend-Project-WorkNest/pull/3) is open, not merged; live GitHub Pages verification and `v1.0.0` tag pending user authorization to merge.**
 
 GitHub Pages is enabled via the GitHub API with **Build and deployment → Source: GitHub Actions** (`build_type: workflow`). Configured site URL (from the Pages API, not yet claimed live): <https://aliahasan399.github.io/Frontend-Project-WorkNest/>.
 
@@ -119,4 +119,11 @@ After authorization/merge and a successful `Deploy to GitHub Pages` run, execute
 ## 7. Commits / PR
 
 - Branch: `phase-5/github-pages-deployment` (from `main` `ca58b83`).
-- PR: to be added after push (not merged without authorization).
+- Commits:
+  - `6a9a4dd` `feat(pages): add base-path routing, 404 fallback and scoped service worker`
+  - `c2fdf7d` `ci(pages): add GitHub Pages workflow, verification scripts and base-path tests`
+  - `1a40989` `docs(pages): document GitHub Pages deployment and Phase 5 local verification`
+  - documentation sync commit updates this report with the PR link/CI reference.
+- Pull request: [#3 Phase 5: GitHub Pages deployment, scoped PWA and base-path verification](https://github.com/Aliahasan399/Frontend-Project-WorkNest/pull/3) — open, not merged (merge requires owner authorization).
+- Branch push CI run [`50505120972`](https://github.com/Aliahasan399/Frontend-Project-WorkNest/actions/runs/50505120972) — **success** (includes typecheck, lint, 62 unit tests, 26 root Playwright tests, root build/verify, Pages build/verify, 3 Pages Playwright tests, artifact checks).
+- `main` remains at `ca58b83a5bb164d569f1128d9907073b5c34946a`; no merge, no force-push, no history rewrite, no tag created.
