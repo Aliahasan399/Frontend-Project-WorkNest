@@ -24,6 +24,7 @@
     "verify:sw-update:pages": "node scripts/verify-sw-update.mjs --pages",
     "verify:deploy-config": "node scripts/verify-deploy-config.mjs",
     "verify:deploy-config:pages": "node scripts/verify-deploy-config.mjs --pages",
+    "verify:pages:live": "node scripts/verify-pages-live.mjs",
     "generate:brand-assets": "node scripts/generate-brand-assets.mjs",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build"
   },
