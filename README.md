@@ -9,7 +9,7 @@ It is built like real software rather than a set of static screens: one normaliz
 > **Portfolio release pack:** [Phase 5 GitHub Pages report](docs/phase-5/REPORT.md) · [Phase 5 PR #3](https://github.com/Aliahasan399/Frontend-Project-WorkNest/pull/3) · [Phase 3 release report](docs/phase-3/REPORT.md) · [Deployment guide](docs/DEPLOYMENT.md) · [Demo script (≈2:45)](docs/DEMO_SCRIPT.md) · [Practical learning track](docs/LEARNING_TRACK.md) · [Interview preparation guide](docs/INTERVIEW_PREPARATION.md)
 >
 > **Repository:** https://github.com/Aliahasan399/Frontend-Project-WorkNest  
-> **Live demo:** GitHub Pages deployment from `main` is configured for `https://aliahasan399.github.io/Frontend-Project-WorkNest/` (`phase-5/github-pages-deployment` PR awaiting authorization/merge). The link is marked live in this README only after the first workflow deployment and live verification pass.  
+> **Live demo:** https://aliahasan399.github.io/Frontend-Project-WorkNest/ — deployed from `main` via GitHub Actions and verified live (Playwright, Lighthouse, axe, PWA/service worker, nested-route 404 fallback). See [`docs/phase-5/PRODUCTION_VERIFICATION.md`](docs/phase-5/PRODUCTION_VERIFICATION.md) for actual evidence.  
 > **Collaboration scope:** WorkNest syncs **same-browser tabs** over `BroadcastChannel`. There is **no remote/multi-device collaboration** and demo profiles are **not real authentication**.
 
 ![WorkNest dashboard](docs/screenshots/dashboard.png)
@@ -230,7 +230,7 @@ First E2E run needs Chromium: `npx playwright install chromium`. To run `e2e/pro
   - three GitHub Pages-specific tests: base-prefixed metadata/manifest/icons/resource requests/service-worker scope+cache; 404.html fallback (service workers blocked) + direct nested routes/refresh/back-forward/all major modules/mobile; IndexedDB persistence, same-browser BroadcastChannel two-tab sync and offline nested-route reload.
 - **Service worker update check:** `npm run verify:sw-update` (root) and `npm run verify:sw-update:pages` (GitHub Pages base) each build two versions, verify registration scope/script URL and cache entries stay in base path, activate the new worker, confirm the old cache is gone and reload offline with the new worker.
 
-### Phase 5 local verification results (December 19, 2026 — pre-live)
+### Phase 5 local verification results (December 19, 2026)
 
 | Check | Command | Result |
 | --- | --- | --- |
@@ -247,7 +247,21 @@ First E2E run needs Chromium: `npx playwright install chromium`. To run `e2e/pro
 | Production smoke on local Pages simulator | `PLAYWRIGHT_BASE_URL=http://127.0.0.1:4186/Frontend-Project-WorkNest/ WORKNEST_HOSTING=github-pages npx playwright test e2e/production-smoke.spec.ts` | **3 passed** |
 | SW two-build update (root / GitHub Pages base) | `npm run verify:sw-update` / `npm run verify:sw-update:pages` | Both passed — cache replacement, old-cache purge, `offlineReload: true`, project-scoped worker URL/scope |
 | axe on local Pages build | `node scripts/axe-audit.mjs http://127.0.0.1:4187/Frontend-Project-WorkNest --json docs/phase-5/axe-local.json` | **25 views, 0 violation groups** |
-| Live GitHub Pages QA | — | **Not performed yet** — pending authorization/merge and successful `Deploy to GitHub Pages` run; no live scores or URL status claimed until then |
+
+### Phase 5 live GitHub Pages verification (December 20, 2026)
+
+Live URL: **https://aliahasan399.github.io/Frontend-Project-WorkNest/** — first production deployment from `main` merge commit `574c03f` (`Deploy to GitHub Pages` run [`50647635250`](https://github.com/Aliahasan399/Frontend-Project-WorkNest/actions/runs/50647635250), **success**). Full evidence, commands and artifact paths are in [`docs/phase-5/PRODUCTION_VERIFICATION.md`](docs/phase-5/PRODUCTION_VERIFICATION.md) and [`docs/phase-5/REPORT.md`](docs/phase-5/REPORT.md).
+
+| Live check | Command / source | Result |
+| --- | --- | --- |
+| Production smoke | `PLAYWRIGHT_BASE_URL=https://aliahasan399.github.io/Frontend-Project-WorkNest/ WORKNEST_HOSTING=github-pages npx playwright test e2e/production-smoke.spec.ts` | **3 passed** (fresh profile, existing profile, deployed shell/SW/offline) |
+| GitHub Pages base-path suite | `PLAYWRIGHT_BASE_URL=… npx playwright test --config playwright.pages.config.ts` | **3 passed** (base path/assets/manifest/SW scope+cache, 404 fallback + nested routes/refresh/back-forward/all modules/mobile, IndexedDB + BroadcastChannel + offline nested route) |
+| Lighthouse mobile | `npx lighthouse <live URL> --only-categories=performance,accessibility,best-practices,seo …` | **100 · 100 · 100 · 100**; CLS 0, LCP 0.5 s (`docs/phase-5/lighthouse-mobile.json`) |
+| Lighthouse desktop | same with `--preset=desktop` | **100 · 100 · 100 · 100**; CLS 0, LCP 0.4 s (`docs/phase-5/lighthouse-desktop-final.json`; first run varied to 80 from a transient welcome-layout shift, rerun 97, final 100 — artifacts preserved) |
+| Accessibility | `node scripts/axe-audit.mjs <live URL> --json docs/phase-5/axe-live.json` | **25 views, 0 WCAG violation groups** |
+| HTTP/assets/PWA/SW | `node scripts/verify-pages-live.mjs <live URL> --json docs/phase-5/live-http-checks.json` | **9/9 probes passed**; base 200, nested route documented GitHub Pages 404 fallback, entry JS/CSS, `sw.js`, manifest, favicon, OG PNG, robots 200; GitHub Pages `max-age=600`, no custom Vercel headers claimed |
+| Service worker (first live deployment) | fetched live `sw.js` | `BASE_PATH=/Frontend-Project-WorkNest/`, stamped `BUILD_ID=e315aa91d05b`, no `__WORKNEST_*` placeholder, 3 pre-cache entries |
+| Second-deployment SW replacement | release workflow now stamps `WORKNEST_BUILD_NONCE=${{ github.sha }}` | Verified after the next `main` deployment; results recorded in `docs/phase-5/PRODUCTION_VERIFICATION.md` |
 
 ### Phase 3 verification results (December 18, 2026)
 
@@ -283,13 +297,13 @@ npm run preview:pages   # http://127.0.0.1:4180/Frontend-Project-WorkNest/
 
 The output in `dist/` is a static single-page app. Full instructions for GitHub Pages (primary), Vercel/Netlify alternatives, base-path routing, 404 fallback, service-worker scopes, header differences, post-deploy smoke commands and rollback steps are in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
-- **GitHub Pages (primary):** `.github/workflows/deploy-pages.yml` deploys `main` to GitHub Pages using official `actions/configure-pages@v6`, `actions/upload-pages-artifact@v5` and `actions/deploy-pages@v5` (with checkout/setup-node v7, Node 22). It runs `npm ci`, typecheck, lint, unit tests, `npm run build` with `GITHUB_PAGES=true`, `npm run verify:deploy-config:pages` and dist assertions before publishing. Pages source is **GitHub Actions** (`build_type: workflow`); no token or backend is required. Configured site: `https://aliahasan399.github.io/Frontend-Project-WorkNest/` (live status pending the first deployment).
+- **GitHub Pages (primary):** `.github/workflows/deploy-pages.yml` deploys `main` to GitHub Pages using official `actions/configure-pages@v6`, `actions/upload-pages-artifact@v5` and `actions/deploy-pages@v5` (with checkout/setup-node v7, Node 22). It runs `npm ci`, typecheck, lint, unit tests, `npm run build` with `GITHUB_PAGES=true`, `npm run verify:deploy-config:pages` and dist assertions before publishing. Pages source is **GitHub Actions** (`build_type: workflow`); no token or backend is required. Live site: `https://aliahasan399.github.io/Frontend-Project-WorkNest/` (deployed and verified; each `main` deployment also stamps `WORKNEST_BUILD_NONCE=${{ github.sha }}` so service-worker cache replacement can be verified release to release).
   - Vite base path is `/Frontend-Project-WorkNest/` for Pages builds only; `BrowserRouter` uses the matching `basename`; the manifest uses relative `id`/`start_url`/`scope`/icon paths; the service worker registers at `/Frontend-Project-WorkNest/sw.js` scoped to `/Frontend-Project-WorkNest/` with every cached URL inside the base path.
   - GitHub Pages has no SPA rewrite: nested direct requests/refreshes receive the generated `404.html` (HTTP 404) which redirects to the project base and restores the clean URL client-side; once the service worker is installed it serves the cached shell. GitHub Pages also cannot apply custom cache/security headers — the `vercel.json`/`netlify.toml` headers do not apply there.
 - **Vercel (alternative, unchanged):** valid `vercel.json` defines the `/(.*)` → `/index.html` SPA rewrite, long-lived immutable caching for `/assets/(.*)`, revalidation for `/`, `/index.html`, `/sw.js`, and security headers. Build command `npm run build`, output `dist`.
 - **Netlify (alternative, unchanged):** `netlify.toml` sets build command `npm run build`, publish directory `dist`, Node 22, cache/security headers; `public/_redirects` (`/* /index.html 200`) is copied into `dist/` for SPA routing.
 - **Brand/metadata assets:** `og-cover.png` (1200×630), `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`, `favicon.svg`, `manifest.webmanifest`, `robots.txt`; regenerate PNGs from SVG sources with `npm run generate:brand-assets`.
-- **Live deployment status:** local root and GitHub Pages-base verification passed (see Phase 5 local verification table above and `docs/phase-5/REPORT.md`). No live deployment or production URL validation has been performed yet; run `PLAYWRIGHT_BASE_URL=<live URL> npx playwright test e2e/production-smoke.spec.ts` after the first successful `Deploy to GitHub Pages` workflow run on `main`.
+- **Live deployment status:** the GitHub Pages site is deployed from `main` and live-verified (production smoke, base-path suite, Lighthouse, axe, HTTP/PWA/SW probes). Actual evidence is saved under `docs/phase-5/`; rerun live checks with `PLAYWRIGHT_BASE_URL=https://aliahasan399.github.io/Frontend-Project-WorkNest/ npx playwright test e2e/production-smoke.spec.ts` and `node scripts/verify-pages-live.mjs`.
 
 The app has no developer-specific absolute paths and needs no runtime environment variables.
 
@@ -303,16 +317,17 @@ The offline path is also covered by Playwright on the root preview and under the
 
 ## Public launch status (Phase 5 — GitHub Pages)
 
-- **Phase 2/3 + Phase 4 merged:** PR #1 merged as `dd5b69c`; PR #2 merged as `ca58b83`; `main` CI runs passed.
-- **GitHub Pages deployment PR (not yet merged / not live):** `phase-5/github-pages-deployment` adds the GitHub Pages base-path build, scoped PWA/service worker, generated `404.html` SPA fallback, `.github/workflows/deploy-pages.yml`, verification scripts and 3 GitHub Pages Playwright tests. Pages is enabled with Source = GitHub Actions; merging the PR to `main` triggers the first production deployment. No live URL or live QA result is claimed yet.
-- **Live verification once deployed:**
+- **Phase 2/3 + Phase 4 + Phase 5 merged:** PR #1 merged as `dd5b69c`; PR #2 merged as `ca58b83`; PR #3 merged as `574c03f`. `main` CI and the first `Deploy to GitHub Pages` run passed.
+- **Live site:** https://aliahasan399.github.io/Frontend-Project-WorkNest/ — deployed from `main` by GitHub Actions with Pages source = GitHub Actions. The first deployment was live-verified (production smoke, GitHub Pages base-path suite, Lighthouse, axe, HTTP/PWA/SW probes). Actual evidence is in [`docs/phase-5/PRODUCTION_VERIFICATION.md`](docs/phase-5/PRODUCTION_VERIFICATION.md) and artifacts under `docs/phase-5/`.
+- **Release-verification change:** the deployment workflow now stamps `WORKNEST_BUILD_NONCE=${{ github.sha }}` so every `main` deployment produces a distinct service-worker build id/cache name. The next deployment verifies release-to-release worker replacement (new build id/cache, old `worknest-shell-*` cache removed, app and offline shell still load); results are recorded in `docs/phase-5/PRODUCTION_VERIFICATION.md`.
+- **Live verification commands:**
   ```powershell
   $env:PLAYWRIGHT_BASE_URL = "https://aliahasan399.github.io/Frontend-Project-WorkNest/"
   npx playwright test e2e/production-smoke.spec.ts
   npx playwright test --config playwright.pages.config.ts
+  node scripts/verify-pages-live.mjs "https://aliahasan399.github.io/Frontend-Project-WorkNest/" --json docs/phase-5/live-http-checks.json
   ```
-  Live checks also cover Lighthouse mobile/desktop, axe, nested-route refresh/404 fallback, PWA manifest/icons, scoped SW + offline behavior, service-worker update across two deployments, and mobile/desktop functional health (checklist in `docs/DEPLOYMENT.md` §3 and `docs/phase-5/REPORT.md`).
-- **Release finalization:** README live link, absolute `og:url` / OG/Twitter image URLs, saved live results under `docs/phase-5/`, and annotated tag `v1.0.0` are intentionally pending successful live verification; no `v1.0.0` tag exists yet.
+- **Release finalization:** README live link and absolute `og:url` / OG/Twitter image URLs are updated; live results are saved under `docs/phase-5/`; the annotated `v1.0.0` tag and GitHub Release are created only after the second-deployment service-worker verification passes.
 - **Learning & presentation:** `docs/LEARNING_TRACK.md` (module-by-module architecture, files, data flow, exercises, testing and review protocol), `docs/DEMO_SCRIPT.md` (2–3 minute demo plan), `docs/INTERVIEW_PREPARATION.md` (question bank + codebase deep dives).
 
 ## Screenshots
@@ -337,7 +352,7 @@ The offline path is also covered by Playwright on the root preview and under the
 - Demo profiles are **not authentication**; browser storage is not encrypted cloud storage and is readable by anyone with access to this browser profile.
 - Remote/multi-device collaboration is not implemented. Cross-tab sync works only between same-origin tabs in the same browser profile.
 - Snapshot sync is last-write-wins, not a CRDT. Conflict copies preserve unbroadcasted local snapshots for manual recovery, but they do not merge concurrent edits. See the collaboration section for the recommended evolution.
-- **Live hosting status:** GitHub Pages deployment is configured (base-path build, 404 fallback, scoped service worker, workflow and local checks), but the Phase 5 PR is not yet merged and no live deployment has been verified. GitHub Pages returns HTTP 404 on first direct nested-route requests via the generated `404.html` fallback and does not support custom cache/security headers; see [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). Vercel/Netlify configs remain usable alternatives but were not deployed.
+- **Live hosting status:** the GitHub Pages site is deployed and live-verified. GitHub Pages still returns HTTP 404 on first direct nested-route requests via the generated `404.html` fallback and does not support custom `Cache-Control`/security headers; observed live responses use GitHub Pages defaults (`max-age=600`) and no Vercel-specific headers are claimed. Vercel/Netlify configs remain usable alternatives but were not deployed.
 - The entry bundle is still `900.4 kB` raw / `266.2 kB` gzip (React DOM, Zod, seed data, store slices, router, Sonner, tailwind-merge, date-fns, welcome page). Heavy editors/charts are lazy-loaded; Zod/seed/templates remain synchronous by design. Vite prints its >500 kB chunk advisory.
 - 52 advisory lint warnings remain: 13 latest-callback refs during render, 24 intentional state resets in effects, 12 `Date.now()`/`new Date()` purity warnings in render, and 3 Fast Refresh mixed-export warnings. All correctness-oriented hook/immutability warnings were fixed; see `docs/phase-3/REPORT.md` for the classification.
 - The service worker pre-caches the shell, entry assets and IndexedDB chunk; lazy routes/chunks still cache on demand, so unvisited lazy routes need an online visit before offline use. Worker updates apply on activation/reload.
@@ -353,7 +368,7 @@ The offline path is also covered by Playwright on the root preview and under the
 
 ## Future improvements
 
-- Merge the Phase 5 GitHub Pages PR to deploy from `main`, run `PLAYWRIGHT_BASE_URL` production smoke + GitHub Pages/axe/Lighthouse audits on the live URL, update README/OG URLs, and publish the `v1.0.0` tag after live verification passes.
+- Complete the second-deployment service-worker replacement verification, then publish the annotated `v1.0.0` tag and GitHub Release for the production-verified `main` commit.
 - Implement a remote `CollaborationProvider` (WebSocket/Hocuspocus/Yjs) with authentication tokens fetched from a trusted backend — never embedded in client code.
 - Move shared document/whiteboard state to CRDTs with awareness and offline reconciliation (see `docs/INTERVIEW_PREPARATION.md` → Yjs migration notes).
 - Add a real backend/service layer using the existing domain schemas and import validation, plus server-side authorization and audit logs.

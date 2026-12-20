@@ -8,6 +8,8 @@ import { resolve } from 'node:path'
 
 const pagesMode = process.argv.includes('--pages') || process.env.GITHUB_PAGES === 'true'
 const basePath = pagesMode ? '/Frontend-Project-WorkNest/' : '/'
+const CANONICAL_SITE_URL = 'https://aliahasan399.github.io/Frontend-Project-WorkNest/'
+const CANONICAL_OG_IMAGE = `${CANONICAL_SITE_URL}og-cover.png`
 
 const failures = []
 const checks = []
@@ -169,24 +171,33 @@ check('apple touch icon linked with base path', indexHtml.includes(`rel="apple-t
 
 const ogImage = /<meta\s+property="og:image"\s+content="([^"]+)"/.exec(indexHtml)?.[1] ?? ''
 const ogImagePath = urlPathFromReference(ogImage)
+const ogImageIsCanonical = /^https?:\/\//.test(ogImage) && ogImage === CANONICAL_OG_IMAGE
+const ogImageInBuild =
+  !/^https?:\/\//.test(ogImage) &&
+  ogImagePath === `${basePath}og-cover.png` &&
+  Boolean(distFileForUrl(ogImagePath)) &&
+  existsSync(distFileForUrl(ogImagePath))
 check(
-  `Open Graph image resolves inside base path (${basePath}og-cover.png)`,
-  /\.png$/.test(ogImage) &&
-    ogImagePath === `${basePath}og-cover.png` &&
-    Boolean(distFileForUrl(ogImagePath)) &&
-    existsSync(distFileForUrl(ogImagePath)),
+  'Open Graph image is the canonical production card or resolves inside base path',
+  /\.png$/.test(ogImage) && (ogImageIsCanonical || ogImageInBuild),
   ogImage,
 )
 const twitterImage = /<meta\s+name="twitter:image"\s+content="([^"]+)"/.exec(indexHtml)?.[1] ?? ''
 const twitterImagePath = urlPathFromReference(twitterImage)
+const twitterIsCanonical = /^https?:\/\//.test(twitterImage) && twitterImage === CANONICAL_OG_IMAGE
+const twitterInBuild =
+  !/^https?:\/\//.test(twitterImage) &&
+  twitterImagePath === `${basePath}og-cover.png` &&
+  Boolean(distFileForUrl(twitterImagePath)) &&
+  existsSync(distFileForUrl(twitterImagePath))
 check(
-  'Twitter image resolves to the PNG OG card',
-  /\.png$/.test(twitterImage) && twitterImagePath === `${basePath}og-cover.png`,
+  'Twitter image is the canonical production card or resolves inside base path',
+  /\.png$/.test(twitterImage) && (twitterIsCanonical || twitterInBuild),
   twitterImage,
 )
 const ogUrl = /<meta\s+property="og:url"\s+content="([^"]+)"/.exec(indexHtml)?.[1]
 if (ogUrl) {
-  check('og:url is an absolute HTTPS URL', /^https:\/\//.test(ogUrl), ogUrl)
+  check('og:url is the canonical production URL', ogUrl === CANONICAL_SITE_URL, ogUrl)
 }
 
 if (existsSync(resolve('dist/manifest.webmanifest'))) {

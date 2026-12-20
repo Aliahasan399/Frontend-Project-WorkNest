@@ -1,8 +1,8 @@
 # WorkNest Phase 5 — GitHub Pages Deployment & Public Release
 
-Status as of 2026-12-19 (pre-live verification): **implementation and local verification complete; PR [#3](https://github.com/Aliahasan399/Frontend-Project-WorkNest/pull/3) is open, not merged; live GitHub Pages verification and `v1.0.0` tag pending user authorization to merge.**
+Status as of 2026-12-20: **PR #3 merged; first GitHub Pages production deployment live and verified; second-deployment service-worker replacement verification and `v1.0.0` tag are the remaining release steps.**
 
-GitHub Pages is enabled via the GitHub API with **Build and deployment → Source: GitHub Actions** (`build_type: workflow`). Configured site URL (from the Pages API, not yet claimed live): <https://aliahasan399.github.io/Frontend-Project-WorkNest/>.
+GitHub Pages is enabled via the GitHub API with **Build and deployment → Source: GitHub Actions** (`build_type: workflow`). Live site: <https://aliahasan399.github.io/Frontend-Project-WorkNest/>. First deployment from `main` merge commit `574c03f` succeeded (`Deploy to GitHub Pages` run `50647635250`) and passed live Playwright/Lighthouse/axe/HTTP/PWA/SW checks recorded in [`PRODUCTION_VERIFICATION.md`](PRODUCTION_VERIFICATION.md).
 
 ## 1. Repository inspection findings
 
@@ -97,15 +97,20 @@ Local Lighthouse on the GitHub Pages base was not run; live Lighthouse/axe/heade
 - Enabled via `POST /repos/Aliahasan399/Frontend-Project-WorkNest/pages` with `{"build_type":"workflow"}` → API now reports `build_type: "workflow"`, `html_url: "https://aliahasan399.github.io/Frontend-Project-WorkNest/"`, `https_enforced: true`, `public: true`, `source: {branch: "main", path: "/"}`.
 - Manual fallback instruction (if ever needed): Repository → Settings → Pages → Build and deployment → Source → GitHub Actions.
 
-## 5. Live deployment verification — pending
+## 5. Live deployment verification — first deployment complete
 
-No live deployment has occurred yet: the Pages workflow lives on `phase-5/github-pages-deployment` and triggers on push to `main`; this branch has not been merged (per instruction not to merge without authorization). No live Playwright, Lighthouse, axe, header, or service-worker-update results are claimed.
+PR #3 was merged into `main` as merge commit `574c03f2f5fb8647e7b532cb4836e08732f571a3`. The `Deploy to GitHub Pages` workflow ran on that `main` push (run [`50647635250`](https://github.com/Aliahasan399/Frontend-Project-WorkNest/actions/runs/50647635250), **success**, build + deploy jobs) and the CI run `50647635161` also passed.
 
-After authorization/merge and a successful `Deploy to GitHub Pages` run, execute the live checklist in `docs/DEPLOYMENT.md` §3 and save actual results under `docs/phase-5/`:
-- `PLAYWRIGHT_BASE_URL=<live URL> npx playwright test e2e/production-smoke.spec.ts`
-- `PLAYWRIGHT_BASE_URL=<live URL> npx playwright test --config playwright.pages.config.ts`
-- Lighthouse mobile + desktop JSON, live axe JSON, HTTP/asset checks, nested-route refresh checks, PWA manifest/icons, service-worker scope/cache/offline checks, second deployment for live SW update check, mobile/desktop visual pass.
-- Then update README live URL, `og:url`, absolute OG/Twitter image URLs, deployment docs; rebuild/redeploy; verify; create/push annotated `v1.0.0` tag on the production-verified `main` commit.
+Live URL **https://aliahasan399.github.io/Frontend-Project-WorkNest/** was verified with actual commands and artifacts saved under `docs/phase-5/`:
+
+- `e2e/production-smoke.spec.ts` against the live URL: **3 passed**.
+- `e2e/github-pages.spec.ts` (live base path): **3 passed**.
+- Lighthouse live: mobile **100/100/100/100**; desktop final stable **100/100/100/100** (first run 80 from transient welcome CLS, rerun 97, final 100; all artifacts preserved).
+- Live axe audit: **25 views, 0 WCAG violation groups**.
+- `scripts/verify-pages-live.mjs`: **9/9 probes passed**; base/assets/SW/manifest/icons/OG/robots 200, nested route documented GitHub Pages 404 fallback, no custom Vercel headers claimed.
+- Live first-deployment `sw.js`: `BASE_PATH=/Frontend-Project-WorkNest/`, `BUILD_ID=e315aa91d05b`, no placeholder, 3 pre-cache entries.
+
+Full evidence and commands are in [`PRODUCTION_VERIFICATION.md`](PRODUCTION_VERIFICATION.md). The follow-up `phase-5/live-release-verification` change adds `WORKNEST_BUILD_NONCE=${{ github.sha }}` to the Pages workflow plus absolute OG/Twitter metadata and live documentation so the next `main` deployment can verify release-to-release service-worker replacement. The `v1.0.0` tag is created only after that second-deployment SW update check passes.
 
 ## 6. Known limitations specific to GitHub Pages
 
@@ -118,12 +123,7 @@ After authorization/merge and a successful `Deploy to GitHub Pages` run, execute
 
 ## 7. Commits / PR
 
-- Branch: `phase-5/github-pages-deployment` (from `main` `ca58b83`).
-- Commits:
-  - `6a9a4dd` `feat(pages): add base-path routing, 404 fallback and scoped service worker`
-  - `c2fdf7d` `ci(pages): add GitHub Pages workflow, verification scripts and base-path tests`
-  - `1a40989` `docs(pages): document GitHub Pages deployment and Phase 5 local verification`
-  - documentation sync commit updates this report with the PR link/CI reference.
-- Pull request: [#3 Phase 5: GitHub Pages deployment, scoped PWA and base-path verification](https://github.com/Aliahasan399/Frontend-Project-WorkNest/pull/3) — open, not merged (merge requires owner authorization).
-- Branch push CI run [`50505120972`](https://github.com/Aliahasan399/Frontend-Project-WorkNest/actions/runs/50505120972) — **success** (includes typecheck, lint, 62 unit tests, 26 root Playwright tests, root build/verify, Pages build/verify, 3 Pages Playwright tests, artifact checks).
-- `main` remains at `ca58b83a5bb164d569f1128d9907073b5c34946a`; no merge, no force-push, no history rewrite, no tag created.
+- **PR #3** ([`phase-5/github-pages-deployment`](https://github.com/Aliahasan399/Frontend-Project-WorkNest/pull/3)) merged into `main` as merge commit `574c03f2f5fb8647e7b532cb4836e08732f571a3` (merge commit, no squash/rebase/force-push). It contains `6a9a4dd`, `c2fdf7d`, `1a40989`, `3d8b5c7`.
+- First `main` CI run `50647635161` **success**; first `Deploy to GitHub Pages` run `50647635250` **success**.
+- Follow-up branch `phase-5/live-release-verification` (from `main` `574c03f`) adds the deployment build nonce, absolute OG/Twitter URLs, live verification documentation/artifacts and `scripts/verify-pages-live.mjs`; its PR/CI are recorded in the final release report.
+- No force-push, history rewrite, branch deletion or premature tag was performed.

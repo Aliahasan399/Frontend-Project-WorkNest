@@ -2,7 +2,7 @@
 
 WorkNest is a static single-page application (Vite build → `dist/`). There is **no backend, database server, or runtime environment variable** required. All user data stays in the visitor's browser (IndexedDB + localStorage).
 
-> **Current hosting status (Phase 5 — prepared, pending first deployment):** GitHub Pages is the primary free hosting target. The repository's Pages site is enabled with **Source: GitHub Actions** and configured for **<https://aliahasan399.github.io/Frontend-Project-WorkNest/>**. The configuration lives on `phase-5/github-pages-deployment`; no live URL or live test result is claimed until that PR is authorized/merged, the `Deploy to GitHub Pages` workflow succeeds on `main`, and live verification is recorded in [`docs/phase-5/REPORT.md`](phase-5/REPORT.md). Vercel and Netlify configs remain untouched as alternatives.
+> **Current hosting status (Phase 5 — live):** GitHub Pages is the primary free hosting target and is deployed from `main` with **Source: GitHub Actions**. Live site: **<https://aliahasan399.github.io/Frontend-Project-WorkNest/>**. The first production deployment came from merge commit `574c03f` (`Deploy to GitHub Pages` run [`50647635250`](https://github.com/Aliahasan399/Frontend-Project-WorkNest/actions/runs/50647635250), success) and passed live Playwright/Lighthouse/axe/HTTP/PWA/SW verification recorded in [`docs/phase-5/PRODUCTION_VERIFICATION.md`](phase-5/PRODUCTION_VERIFICATION.md) and [`docs/phase-5/REPORT.md`](phase-5/REPORT.md). Each `main` deployment stamps `WORKNEST_BUILD_NONCE=${{ github.sha }}` so release-to-release service-worker replacement can be verified. Vercel and Netlify configs remain untouched as alternatives.
 
 ## 1. Hosting comparison
 
@@ -102,22 +102,25 @@ The simulator (`scripts/serve-gh-pages.mjs`) serves `dist/` only under `/Fronten
 
 ### Live GitHub Pages verification (after deployment)
 
-Replace `<LIVE_URL>` with the real URL printed by the deploy workflow (`https://aliahasan399.github.io/Frontend-Project-WorkNest/` when the workflow succeeds).
+The live URL is **<https://aliahasan399.github.io/Frontend-Project-WorkNest/>**. Rerun the same checks after any `main` deployment:
 
 ```bash
-PLAYWRIGHT_BASE_URL="<LIVE_URL>" npx playwright test e2e/production-smoke.spec.ts
-PLAYWRIGHT_BASE_URL="<LIVE_URL>" npx playwright test --config playwright.pages.config.ts
-node scripts/axe-audit.mjs "<LIVE_URL without trailing slash>" --json docs/phase-5/axe-live.json
-npx lighthouse "<LIVE_URL>" --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=docs/phase-5/lighthouse-mobile.json --chrome-flags="--headless=new"
-npx lighthouse "<LIVE_URL>" --preset=desktop --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=docs/phase-5/lighthouse-desktop.json --chrome-flags="--headless=new"
+PLAYWRIGHT_BASE_URL="https://aliahasan399.github.io/Frontend-Project-WorkNest/" WORKNEST_HOSTING=github-pages npx playwright test e2e/production-smoke.spec.ts
+PLAYWRIGHT_BASE_URL="https://aliahasan399.github.io/Frontend-Project-WorkNest/" npx playwright test --config playwright.pages.config.ts
+node scripts/verify-pages-live.mjs "https://aliahasan399.github.io/Frontend-Project-WorkNest/" --json docs/phase-5/live-http-checks.json
+node scripts/axe-audit.mjs "https://aliahasan399.github.io/Frontend-Project-WorkNest" --json docs/phase-5/axe-live.json
+npx lighthouse "https://aliahasan399.github.io/Frontend-Project-WorkNest/" --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=docs/phase-5/lighthouse-mobile.json --chrome-flags="--headless=new"
+npx lighthouse "https://aliahasan399.github.io/Frontend-Project-WorkNest/" --preset=desktop --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=docs/phase-5/lighthouse-desktop.json --chrome-flags="--headless=new"
 ```
 
-Live checks also cover direct nested routes + refresh, 404 fallback, mobile 390×844 and desktop 1440×900, IndexedDB persistence, BroadcastChannel two-tab sync, PWA manifest/icons, service-worker scope + cache entries inside the base path, offline welcome and nested-route reloads. Service-worker **updates on the live site** require two real deployments (the initial release and a subsequent commit/workflow run), then verifying `BUILD_ID`/cache name changed and the old `worknest-shell-*` cache was removed; local two-build verification is covered by `npm run verify:sw-update:pages`.
+Live checks cover direct nested routes + refresh, the documented GitHub Pages 404 fallback, mobile 390×844 and desktop 1440×900, IndexedDB persistence, BroadcastChannel two-tab sync, PWA manifest/icons, service-worker scope + cache entries inside the base path, offline welcome and nested-route reloads, and HTTP asset/SW/manifest status. GitHub Pages supplies its own default headers (`max-age=600` observed); custom Vercel/Netlify cache and security headers are not claimed on GitHub Pages.
+
+Service-worker **updates on the live site** require two real deployments. The deploy workflow stamps `WORKNEST_BUILD_NONCE=${{ github.sha }}`, so each `main` deployment produces a different `BUILD_ID`/`worknest-shell-<BUILD_ID>` cache even when bundled files are unchanged. Verify the new build id/cache, removal of the old `worknest-shell-*` cache, app load and offline shell after the second deployment; local two-build verification is covered by `npm run verify:sw-update:pages`.
 
 ## 4. Cache invalidation & service-worker releases
 
 - Hashed files under `assets/` are immutable build outputs.
-- The Vite build (`vite.config.ts` → `stampServiceWorker`) computes a deterministic build id from the base path, emitted HTML, asset names, worker template and pre-cache list, then writes:
+- The Vite build (`vite.config.ts` → `stampServiceWorker`) computes a deterministic build id from the base path, emitted HTML, asset names, worker template, pre-cache list and optional `WORKNEST_BUILD_NONCE` (the Pages workflow sets it to the commit SHA), then writes:
   - `BUILD_ID = '<12 hex>'`
   - `BASE_PATH = '/'` or `'/Frontend-Project-WorkNest/'`
   - `CACHE_NAME = worknest-shell-<BUILD_ID>`
