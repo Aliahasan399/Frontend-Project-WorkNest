@@ -8,6 +8,15 @@ function appPath(path = '/'): string {
   return `${APP_BASE_NO_SLASH}${normalized === '/' ? '/' : normalized}`
 }
 
+const FONT_PATH = /\.(woff2?|ttf|otf)(?:\?.*)?$/i
+
+function isIgnorableFailedRequest(request: { url(): string; failure(): { errorText?: string } | null }): boolean {
+  if (request.url().endsWith('/favicon.ico')) return true
+  // The browser can abort an in-flight `font-display: optional` webfont when a
+  // navigation replaces the document; that is benign, not a broken asset.
+  return request.failure()?.errorText === 'net::ERR_ABORTED' && FONT_PATH.test(new URL(request.url()).pathname)
+}
+
 async function enterAsAlex(page: Page) {
   await page.goto(appPath('/'))
   await page.getByRole('button', { name: /Enter as Alex Morgan/i }).click()
@@ -37,7 +46,7 @@ test.describe('GitHub Pages deployment (project site under /Frontend-Project-Wor
     })
     page.on('pageerror', (error) => consoleErrors.push(`PAGEERROR ${error.message.slice(0, 300)}`))
     page.on('requestfailed', (request) => {
-      if (!request.url().endsWith('/favicon.ico')) {
+      if (!isIgnorableFailedRequest(request)) {
         failedRequests.push(`${request.method()} ${request.url()} ${request.failure()?.errorText ?? ''}`)
       }
     })
@@ -250,7 +259,7 @@ test.describe('GitHub Pages deployment (project site under /Frontend-Project-Wor
     })
     page.on('pageerror', (error) => consoleErrors.push(`PAGEERROR ${error.message.slice(0, 300)}`))
     page.on('requestfailed', (request) => {
-      if (!request.url().endsWith('/favicon.ico')) {
+      if (!isIgnorableFailedRequest(request)) {
         failedRequests.push(`${request.method()} ${request.url()} ${request.failure()?.errorText ?? ''}`)
       }
     })
