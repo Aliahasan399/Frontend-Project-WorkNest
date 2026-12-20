@@ -61,9 +61,14 @@ test.describe('Production release smoke (local preview or PLAYWRIGHT_BASE_URL)',
       new URL(appPath('/manifest.webmanifest'), testBaseUrl.origin).pathname,
     )
     const ogImage = await page.locator('meta[property="og:image"]').getAttribute('content')
-    expect(new URL(ogImage!, testBaseUrl.origin).pathname).toBe(
-      new URL(appPath('/og-cover.png'), testBaseUrl.origin).pathname,
-    )
+    // The canonical production OG image is absolute; relative builds must resolve inside the base path.
+    if (/^https?:\/\//.test(ogImage ?? '')) {
+      expect(ogImage).toBe('https://aliahasan399.github.io/Frontend-Project-WorkNest/og-cover.png')
+    } else {
+      expect(new URL(ogImage!, testBaseUrl.origin).pathname).toBe(
+        new URL(appPath('/og-cover.png'), testBaseUrl.origin).pathname,
+      )
+    }
     for (const asset of [
       '/manifest.webmanifest',
       '/og-cover.png',
