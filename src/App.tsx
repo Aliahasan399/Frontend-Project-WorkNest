@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { Toaster } from 'sonner'
+import { ROUTER_BASENAME } from '@/lib/appPaths'
 import { AppShell } from '@/components/layout/AppShell'
 import { AppErrorBoundary } from '@/components/shared/AppErrorBoundary'
 import { TooltipProvider } from '@/components/ui/menu'
@@ -50,7 +51,7 @@ function RequireSession() {
 export default function App() {
   return (
     <AppErrorBoundary>
-      <BrowserRouter>
+      <BrowserRouter basename={ROUTER_BASENAME}>
         <TooltipProvider delayDuration={280} skipDelayDuration={100}>
           <RuntimeBridge />
           <Routes>

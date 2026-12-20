@@ -7,16 +7,17 @@ on:
       - phase-2/engineering-quality
       - phase-3/production-release
       - phase-4/public-launch
+      - phase-5/github-pages-deployment
   pull_request:
   workflow_dispatch:
 
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -28,10 +29,19 @@ jobs:
       - run: npm run test:e2e
       - run: npm run build
       - run: npm run verify:deploy-config
+      - name: Build for GitHub Pages base path
+        run: npm run build:pages
+      - name: Validate GitHub Pages build and 404 fallback
+        run: npm run verify:deploy-config:pages
+      - name: Playwright GitHub Pages base-path tests
+        run: npx playwright test --config playwright.pages.config.ts
       - name: Verify build artifacts
         run: |
           test -f dist/index.html
+          test -f dist/404.html
           test -f dist/_redirects
           test -f dist/sw.js
           test -f dist/og-cover.png
+          grep -q '/Frontend-Project-WorkNest/assets/' dist/index.html
+          grep -q "const BASE_PATH = '/Frontend-Project-WorkNest/'" dist/sw.js
           ! grep -q '__WORKNEST_' dist/sw.js

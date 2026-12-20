@@ -1,125 +1,162 @@
-# WorkNest Deployment Guide (Vercel & Netlify)
+# WorkNest Deployment Guide (GitHub Pages, Vercel & Netlify)
 
 WorkNest is a static single-page application (Vite build → `dist/`). There is **no backend, database server, or runtime environment variable** required. All user data stays in the visitor's browser (IndexedDB + localStorage).
 
-> **Current status (Phase 4):** Deployment was **not executed** from this environment because no Vercel/Netlify CLI or `VERCEL_TOKEN` / `NETLIFY_AUTH_TOKEN` was available. Local production preview (`vite preview`) was verified end-to-end, including SPA deep links, refresh, offline reload and service-worker updates. Live production URL testing remains pending account authorization. Merge PR #1 to `main` first so `main` has the valid `vercel.json`/SW release config, then follow `docs/RELEASE_CHECKLIST.md`.
+> **Current hosting status (Phase 5 — prepared, pending first deployment):** GitHub Pages is the primary free hosting target. The repository's Pages site is enabled with **Source: GitHub Actions** and configured for **<https://aliahasan399.github.io/Frontend-Project-WorkNest/>**. The configuration lives on `phase-5/github-pages-deployment`; no live URL or live test result is claimed until that PR is authorized/merged, the `Deploy to GitHub Pages` workflow succeeds on `main`, and live verification is recorded in [`docs/phase-5/REPORT.md`](phase-5/REPORT.md). Vercel and Netlify configs remain untouched as alternatives.
 
-## 1. Pre-flight checklist
+## 1. Hosting comparison
+
+| Host | Base path | SPA deep links | Custom headers | Deployment trigger |
+| --- | --- | --- | --- | --- |
+| **GitHub Pages (primary)** | `/Frontend-Project-WorkNest/` (built with `GITHUB_PAGES=true`) | Generated `404.html` client fallback / redirect + service-worker shell fallback | **Not supported** by GitHub Pages (no `vercel.json`/`netlify.toml` headers apply) | `.github/workflows/deploy-pages.yml` on push to `main` or manual `workflow_dispatch` |
+| **Vercel (alternative)** | `/` | `vercel.json` rewrite `/(.*)` → `/index.html` | `vercel.json` cache + security headers | Vercel project connected to `main` |
+| **Netlify (alternative)** | `/` | `public/_redirects` `/* /index.html 200` | `netlify.toml` headers | Netlify connected to `main` |
+
+All hosting variants build the same application and share one manifest/service-worker implementation; only the Vite base path and the SPA fallback mechanism differ.
+
+## 2. Pre-flight checks
 
 ```bash
 npm ci
-npm run check          # typecheck + lint + 58 unit/component tests + build
-npx playwright test    # 25 browser tests (builds and previews locally)
-npm run verify:sw-update  # builds v1 + v2, checks cache replacement and offline reload
+npm run typecheck
+npm run lint
+npm test                 # 62 unit/component tests across 10 files
+npm run test:e2e         # 26 root-base Playwright tests
+npm run build
+npm run verify:deploy-config                  # 43 root-host checks (Vercel/Netlify + dist)
+npm run build:pages                           # Vite base /Frontend-Project-WorkNest/
+npm run verify:deploy-config:pages            # 46 GitHub Pages checks
+npm run test:e2e:pages                        # 3 GitHub Pages base-path Playwright tests
+npm run verify:sw-update                      # 2 root builds: cache replacement + offline reload
+npm run verify:sw-update:pages                # same two-build test under /Frontend-Project-WorkNest/
 ```
 
-Build output (`dist/`) must contain:
+`npm run build` (root) is unchanged for local development, Vercel and Netlify. The GitHub Pages build sets Vite base `/Frontend-Project-WorkNest/` via `GITHUB_PAGES=true` (the deployment workflow) or the equivalent `--mode github-pages` used by `npm run build:pages`.
 
-- `index.html` with relative-root `/assets/*` hashed files
-- `assets/*` (JS/CSS with content hashes)
-- `sw.js` with a stamped 12-char `BUILD_ID` and pre-cache asset list (no `__WORKNEST_*` placeholders)
-- `_redirects` (`/* /index.html 200`) for Netlify
-- `favicon.svg`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`
-- `manifest.webmanifest`, `og-cover.png`, `robots.txt`
+## 3. GitHub Pages (primary)
 
-No secrets or `.env` files exist in this repository.
+### How the base path works
 
-## 2. Vercel
+- `vite.config.ts` sets `base: '/Frontend-Project-WorkNest/'` only for GitHub Pages builds; Vercel/Netlify/local builds use `/`.
+- Vite rewrites built HTML links (`favicon`, `apple-touch-icon`, `manifest`, module script, stylesheet, and the `og:image` / `twitter:image` card path) to the repository base path.
+- `src/lib/appPaths.ts` derives the React Router `basename` and asset URLs from `import.meta.env.BASE_URL`; the router architecture (declarative `BrowserRouter` + `<Routes>`) is unchanged.
+- `public/manifest.webmanifest` uses relative `id`/`start_url`/`scope` (`./`) and relative icon paths so it resolves inside the project base on GitHub Pages and at `/` on Vercel/Netlify.
+- `public/sw.js` is stamped at build time with the active `BASE_PATH` and a deterministic `BUILD_ID`. On GitHub Pages it registers at `/Frontend-Project-WorkNest/sw.js` with scope `/Frontend-Project-WorkNest/`; every shell/precache/runtime-cache URL stays inside that scope. It never registers or answers requests at the root of the shared `aliahasan399.github.io` origin.
+- `public/sw.js` navigation handling: network-first, caches the app shell under `${BASE_PATH}index.html`, serves that cached shell for offline navigations and (once installed) for GitHub Pages 404 responses on nested routes so the SPA still renders with HTTP 200.
+- `404.html` is generated only for GitHub Pages builds from the built `index.html`: it saves the requested path/query/hash in `sessionStorage` and redirects to the project base; `main.tsx` restores the clean URL with `history.replaceState` before React mounts, then the router renders the nested route.
 
-### Dashboard (recommended)
+### GitHub Pages 404-status limitation
 
-1. Import `Aliahasan399/Frontend-Project-WorkNest` at <https://vercel.com/new>.
-2. Framework preset: **Vite** (auto-detected).
-3. Build command: `npm run build`.
-4. Output directory: `dist`.
-5. Node.js version: **22.x** (matches CI).
-6. Deploy. `vercel.json` is valid JSON (no comments) and provides:
-   - **SPA rewrite:** `/(.*)` → `/index.html` (Vercel gives existing filesystem files precedence before rewrites, so hashed assets are served normally).
-   - **Cache headers:** `/assets/(.*)` → `public, max-age=31536000, immutable`; `/`, `/index.html`, `/sw.js` → `public, max-age=0, must-revalidate`; `Service-Worker-Allowed: /`.
-   - **Security headers:** `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`.
+GitHub Pages has **no server-side SPA rewrite**. A first direct request or refresh on a nested URL (for example `/Frontend-Project-WorkNest/app/projects/p-web/board`) is answered by GitHub Pages with `404.html` and HTTP status **404**, then client-side code redirects to the base and restores the clean URL. After the service worker is installed it can serve the cached shell for those navigations with HTTP 200, and offline nested-route reloads use the same cached shell. Assets and static files are real files and return `200`. This is a platform limitation, not a broken route; tests allow only this documented `text/html` document fallback 404 and still fail on any asset/API 404.
 
-### CLI alternative (after `vercel login` or with `VERCEL_TOKEN`)
+### GitHub Pages header limitation
+
+GitHub Pages does not support arbitrary custom response headers. The `Cache-Control`, `Service-Worker-Allowed`, and security headers in `vercel.json`/`netlify.toml` **do not apply on GitHub Pages** and are not claimed there. GitHub Pages serves static assets with its own default caching (typically short-lived `Cache-Control`); the service worker's build-stamped cache name and old-cache cleanup handle application updates on activation/reload, and a normal refresh or two may be needed while GitHub Pages' own edge cache expires. Vercel/Netlify keep their header configs for future alternative hosting.
+
+### Repository settings
+
+Pages is enabled via the GitHub API with **Build and deployment → Source: GitHub Actions** (`build_type: workflow`). If this ever needs to be set manually:
+
+**Repository → Settings → Pages → Build and deployment → Source → GitHub Actions.**
+
+No personal access token, Vercel token, or environment variable is required; the workflow uses the GitHub-provided `GITHUB_TOKEN`.
+
+### Deployment workflow
+
+`.github/workflows/deploy-pages.yml`:
+
+- **Triggers:** push to `main`, plus `workflow_dispatch`.
+- **Permissions:** `contents: read`, `pages: write`, `id-token: write`.
+- **Concurrency:** group `pages`, `cancel-in-progress: false`.
+- **Official actions (latest verified releases at implementation time):**
+  - `actions/checkout@v7`
+  - `actions/setup-node@v7` with Node.js 22 and npm cache
+  - `actions/configure-pages@v6`
+  - `actions/upload-pages-artifact@v5` (artifact path `dist`)
+  - `actions/deploy-pages@v5` (environment `github-pages`)
+- **Build job steps:** `npm ci`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` with `GITHUB_PAGES=true`, `npm run verify:deploy-config:pages`, dist assertions (`index.html`, `404.html`, `sw.js`, `og-cover.png`, `manifest.webmanifest`, base-prefixed assets, stamped `BASE_PATH`, no `__WORKNEST_` placeholders), upload `dist` as the `github-pages` artifact.
+- **Deploy job:** `actions/deploy-pages@v5` in the `github-pages` environment; the step output `page_url` is the real deployment URL.
+
+After the PR is merged to `main`, check the workflow run:
 
 ```bash
-npx vercel          # preview deployment
-npx vercel --prod   # production deployment
+gh run list --workflow "Deploy to GitHub Pages" --limit 3
+gh run watch <run-id>
 ```
 
-## 3. Netlify
-
-`netlify.toml` defines build command `npm run build`, publish directory `dist`, Node 22 and the same cache/security headers. `public/_redirects` is copied into `dist/_redirects` and provides the SPA fallback:
-
-```text
-/*    /index.html   200
-```
-
-### Dashboard
-
-1. **Add new site → Import an existing project** → choose the GitHub repository.
-2. Build command: `npm run build`; publish directory: `dist` (already in `netlify.toml`).
-3. Deploy.
-
-### CLI alternative (after `netlify login` or with `NETLIFY_AUTH_TOKEN`)
+### Local GitHub Pages verification
 
 ```bash
-npx netlify deploy --build          # draft deploy
-npx netlify deploy --build --prod   # production deploy
+# Terminal 1: build with the repository base and serve dist/ like GitHub Pages
+npm run build:pages
+npm run preview:pages          # http://127.0.0.1:4180/Frontend-Project-WorkNest/
+
+# Terminal 2
+npm run test:e2e:pages         # builds pages + runs e2e/github-pages.spec.ts
+PLAYWRIGHT_BASE_URL=http://127.0.0.1:4180/Frontend-Project-WorkNest/ npx playwright test e2e/production-smoke.spec.ts
+node scripts/axe-audit.mjs http://127.0.0.1:4180/Frontend-Project-WorkNest --json docs/phase-5/axe-local.json
+npm run verify:sw-update:pages
 ```
+
+The simulator (`scripts/serve-gh-pages.mjs`) serves `dist/` only under `/Frontend-Project-WorkNest/` and returns `dist/404.html` with HTTP 404 for unknown nested routes, matching GitHub Pages project-site behaviour.
+
+### Live GitHub Pages verification (after deployment)
+
+Replace `<LIVE_URL>` with the real URL printed by the deploy workflow (`https://aliahasan399.github.io/Frontend-Project-WorkNest/` when the workflow succeeds).
+
+```bash
+PLAYWRIGHT_BASE_URL="<LIVE_URL>" npx playwright test e2e/production-smoke.spec.ts
+PLAYWRIGHT_BASE_URL="<LIVE_URL>" npx playwright test --config playwright.pages.config.ts
+node scripts/axe-audit.mjs "<LIVE_URL without trailing slash>" --json docs/phase-5/axe-live.json
+npx lighthouse "<LIVE_URL>" --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=docs/phase-5/lighthouse-mobile.json --chrome-flags="--headless=new"
+npx lighthouse "<LIVE_URL>" --preset=desktop --only-categories=performance,accessibility,best-practices,seo --output=json --output-path=docs/phase-5/lighthouse-desktop.json --chrome-flags="--headless=new"
+```
+
+Live checks also cover direct nested routes + refresh, 404 fallback, mobile 390×844 and desktop 1440×900, IndexedDB persistence, BroadcastChannel two-tab sync, PWA manifest/icons, service-worker scope + cache entries inside the base path, offline welcome and nested-route reloads. Service-worker **updates on the live site** require two real deployments (the initial release and a subsequent commit/workflow run), then verifying `BUILD_ID`/cache name changed and the old `worknest-shell-*` cache was removed; local two-build verification is covered by `npm run verify:sw-update:pages`.
 
 ## 4. Cache invalidation & service-worker releases
 
-- Hashed files under `/assets/` are immutable and safe to cache for a year.
-- `index.html` and `/sw.js` always revalidate (`max-age=0, must-revalidate`), so a new deploy is picked up on the next visit.
-- The Vite build (`vite.config.ts` → `stampServiceWorker`) computes a deterministic build id from the emitted HTML, asset names, worker template and pre-cache list, then writes:
+- Hashed files under `assets/` are immutable build outputs.
+- The Vite build (`vite.config.ts` → `stampServiceWorker`) computes a deterministic build id from the base path, emitted HTML, asset names, worker template and pre-cache list, then writes:
   - `BUILD_ID = '<12 hex>'`
+  - `BASE_PATH = '/'` or `'/Frontend-Project-WorkNest/'`
   - `CACHE_NAME = worknest-shell-<BUILD_ID>`
-  - `PRECACHE_ASSETS = [entry JS/CSS, IndexedDB db chunk]`
-- On a new release, the browser fetches the changed `sw.js`, installs a new cache with the new entry assets, calls `skipWaiting()`/`clients.claim()`, and deletes older `worknest-shell-*` caches on activate.
-- Lazy route chunks (document editor, whiteboard, mind map, charts, command palette) still cache on first online visit; this is documented as an offline limitation.
-- Verify locally with `npm run verify:sw-update` (builds two versions against one preview server and checks cache replacement + offline reload).
+  - `PRECACHE_ASSETS = [entry JS/CSS, IndexedDB db chunk]` with base-prefixed URLs
+- On a new release the browser fetches the changed `sw.js`, installs a new cache with the new entry assets, calls `skipWaiting()`/`clients.claim()`, and deletes older `worknest-shell-*` caches on activate.
+- Lazy route chunks (document editor, whiteboard, mind map, charts, command palette) cache on first online visit; this is documented as an offline limitation.
+- `verify:sw-update` / `verify:sw-update:pages` build two versions against one server and assert cache replacement, controller scope/script URL, and offline welcome reload.
+- After deploying on Vercel/Netlify, hard-refresh once if a browser still shows the previous HTML; on GitHub Pages the short default cache plus service-worker activation may require a reload for the new worker to control the page.
 
-After deploying, hard-refresh once if a browser still shows the previous HTML; the service worker update takes effect on the next reload.
+## 5. Vercel (alternative, unchanged)
 
-## 5. Post-deploy verification checklist
+### Dashboard
 
-Replace `<URL>` with the real deployment URL (never commit a guessed URL).
+1. Import `Aliahasan399/Frontend-Project-WorkNest` at <https://vercel.com/new>.
+2. Framework preset: **Vite**; build command `npm run build`; output directory `dist`; Node.js **22.x**; no environment variables.
+3. Deploy from `main`. `vercel.json` is valid JSON (no comments) and provides:
+   - SPA rewrite `/(.*)` → `/index.html` (existing files take precedence).
+   - Cache headers: `/assets/(.*)` immutable; `/`, `/index.html`, `/sw.js` revalidate; `Service-Worker-Allowed: /`.
+   - Security headers: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`.
 
-1. **Automated production smoke** (runs against the deployed URL, no local preview server):
+### CLI (after user authentication)
 
-   PowerShell:
+```bash
+npx vercel          # preview
+npx vercel --prod   # production
+```
 
-   ```powershell
-   $env:PLAYWRIGHT_BASE_URL = "https://<your-domain>"
-   npx playwright test e2e/production-smoke.spec.ts
-   ```
+## 6. Netlify (alternative, unchanged)
 
-   Bash:
+`netlify.toml` defines build command `npm run build`, publish directory `dist`, Node 22 and the same root-base cache/security headers. `public/_redirects` is copied into `dist/_redirects` with `/* /index.html 200`.
 
-   ```bash
-   PLAYWRIGHT_BASE_URL="https://<your-domain>" npx playwright test e2e/production-smoke.spec.ts
-   ```
+1. **Add new site → Import an existing project** → choose the GitHub repository.
+2. Build command `npm run build`; publish directory `dist`.
+3. Deploy.
 
-   The spec covers fresh-profile onboarding, metadata/static assets, signed-out deep link guard, workspace switching, Projects, Kanban + task drawer, direct reload on nested routes, Documents editor + reload, Whiteboard + reload, Mind map + reload, Calendar, Focus (start/pause/reset), Habits, Notifications drawer, Settings persistence, mobile navigation/no overflow, console errors, failed requests, HTTP ≥400 responses, and returning-profile persistence.
+## 7. Rollback
 
-2. **Manual checks**
-   - Open `/app/projects/p-web/board`, `/app/documents/doc-web-brief`, `/app/whiteboards/wb-homepage`, `/app/mindmaps/mm-site` directly and refresh each.
-   - Check response headers for `/assets/*`, `/`, `/sw.js`.
-   - Open DevTools → Application → Service Workers and confirm `worknest-shell-<BUILD_ID>`; go offline and reload `/` and `/app`.
-   - Confirm `/robots.txt`, `/manifest.webmanifest`, `/og-cover.png` return 200 and social preview tools render the PNG card.
-   - Update `og:image`/`og:url` in `index.html` to absolute production URLs if scrapers require them.
-
-3. **Audits against the deployed URL**
-
-   ```bash
-   npx lighthouse https://<your-domain> --preset=desktop --output=json --output-path=docs/phase-3/lighthouse-desktop.json
-   node scripts/axe-audit.mjs https://<your-domain>
-   ```
-
-   `scripts/axe-audit.mjs` accepts a base URL argument. Lighthouse on production should be run on an idle machine; local Phase 3 results are in `docs/phase-3/`.
-
-## 6. Rollback
-
-- **Vercel:** Deployments → select previous deployment → **Promote to Production** / **Instant Rollback**.
-- **Netlify:** Deploys → select previous deploy → **Publish deploy**.
-- No server-side data migration is needed. IndexedDB uses `schemaVersion: 1`; invalid stored snapshots are preserved under `recovery:*` keys before seeded data is restored, and users can download/delete recovery/conflict copies in **Settings → Data & privacy**.
+- **GitHub Pages:** revert the offending commit on `main` (or re-run the workflow on a known-good `main` commit); the next successful `Deploy to GitHub Pages` run replaces the Pages artifact. No server-side data migration is needed.
+- **Vercel:** Deployments → previous deployment → **Promote to Production** / **Instant Rollback**.
+- **Netlify:** Deploys → previous deploy → **Publish deploy**.
+- IndexedDB uses `schemaVersion: 1`; invalid stored snapshots are preserved under `recovery:*` keys before seeded data is restored, and users can download/delete recovery/conflict copies in **Settings → Data & privacy**.
 - Since the service worker is versioned by build id, rolling back the site produces a new worker cache id on the next visit and removes the newer cache.

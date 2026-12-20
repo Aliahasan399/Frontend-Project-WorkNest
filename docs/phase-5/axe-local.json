@@ -1,0 +1,106 @@
+{
+  "generatedAt": "2026-12-19T15:18:08.224Z",
+  "baseUrl": "http://127.0.0.1:4187/Frontend-Project-WorkNest",
+  "report": [
+    {
+      "label": "Welcome (/ route, signed out)",
+      "violations": []
+    },
+    {
+      "label": "Dashboard",
+      "violations": []
+    },
+    {
+      "label": "My Day",
+      "violations": []
+    },
+    {
+      "label": "Projects",
+      "violations": []
+    },
+    {
+      "label": "Project overview",
+      "violations": []
+    },
+    {
+      "label": "Kanban board",
+      "violations": []
+    },
+    {
+      "label": "Task detail drawer",
+      "violations": []
+    },
+    {
+      "label": "Project list",
+      "violations": []
+    },
+    {
+      "label": "Documents",
+      "violations": []
+    },
+    {
+      "label": "Document editor",
+      "violations": []
+    },
+    {
+      "label": "Whiteboards",
+      "violations": []
+    },
+    {
+      "label": "Whiteboard editor",
+      "violations": []
+    },
+    {
+      "label": "Mind maps",
+      "violations": []
+    },
+    {
+      "label": "Mind map editor",
+      "violations": []
+    },
+    {
+      "label": "Calendar",
+      "violations": []
+    },
+    {
+      "label": "Focus",
+      "violations": []
+    },
+    {
+      "label": "Habits",
+      "violations": []
+    },
+    {
+      "label": "Templates",
+      "violations": []
+    },
+    {
+      "label": "Workspaces",
+      "violations": []
+    },
+    {
+      "label": "Activity",
+      "violations": []
+    },
+    {
+      "label": "Settings",
+      "violations": []
+    },
+    {
+      "label": "Technical overview",
+      "violations": []
+    },
+    {
+      "label": "Command palette (open)",
+      "violations": []
+    },
+    {
+      "label": "Create project dialog",
+      "violations": []
+    },
+    {
+      "label": "Settings — dark theme",
+      "violations": []
+    }
+  ]
+}
