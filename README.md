@@ -261,7 +261,7 @@ Live URL: **https://aliahasan399.github.io/Frontend-Project-WorkNest/** — firs
 | Accessibility | `node scripts/axe-audit.mjs <live URL> --json docs/phase-5/axe-live.json` | **25 views, 0 WCAG violation groups** |
 | HTTP/assets/PWA/SW | `node scripts/verify-pages-live.mjs <live URL> --json docs/phase-5/live-http-checks.json` | **9/9 probes passed**; base 200, nested route documented GitHub Pages 404 fallback, entry JS/CSS, `sw.js`, manifest, favicon, OG PNG, robots 200; GitHub Pages `max-age=600`, no custom Vercel headers claimed |
 | Service worker (first live deployment) | fetched live `sw.js` | `BASE_PATH=/Frontend-Project-WorkNest/`, stamped `BUILD_ID=e315aa91d05b`, no `__WORKNEST_*` placeholder, 3 pre-cache entries |
-| Second-deployment SW replacement | release workflow now stamps `WORKNEST_BUILD_NONCE=${{ github.sha }}` | Verified after the next `main` deployment; results recorded in `docs/phase-5/PRODUCTION_VERIFICATION.md` |
+| Second-deployment SW replacement | release workflow stamps `WORKNEST_BUILD_NONCE=${{ github.sha }}`; first/second deployment artifacts replayed | **Verified**: `e315aa91d05b` → `6841d2a8c87e`, old cache removed, `offlineReload: true`, no base-escape entries (`docs/phase-5/sw-update-live.json`) |
 
 ### Phase 3 verification results (December 18, 2026)
 
@@ -319,7 +319,7 @@ The offline path is also covered by Playwright on the root preview and under the
 
 - **Phase 2/3 + Phase 4 + Phase 5 merged:** PR #1 merged as `dd5b69c`; PR #2 merged as `ca58b83`; PR #3 merged as `574c03f`. `main` CI and the first `Deploy to GitHub Pages` run passed.
 - **Live site:** https://aliahasan399.github.io/Frontend-Project-WorkNest/ — deployed from `main` by GitHub Actions with Pages source = GitHub Actions. The first deployment was live-verified (production smoke, GitHub Pages base-path suite, Lighthouse, axe, HTTP/PWA/SW probes). Actual evidence is in [`docs/phase-5/PRODUCTION_VERIFICATION.md`](docs/phase-5/PRODUCTION_VERIFICATION.md) and artifacts under `docs/phase-5/`.
-- **Release-verification change:** the deployment workflow now stamps `WORKNEST_BUILD_NONCE=${{ github.sha }}` so every `main` deployment produces a distinct service-worker build id/cache name. The next deployment verifies release-to-release worker replacement (new build id/cache, old `worknest-shell-*` cache removed, app and offline shell still load); results are recorded in `docs/phase-5/PRODUCTION_VERIFICATION.md`.
+- **Release-verification change:** the deployment workflow stamps `WORKNEST_BUILD_NONCE=${{ github.sha }}` so every `main` deployment produces a distinct service-worker build id/cache name. Release-to-release worker replacement was verified with the two actual GitHub Pages deployment artifacts (`e315aa91d05b` → `6841d2a8c87e`, old cache removed, offline reload works, no base-escape entries); evidence is in `docs/phase-5/PRODUCTION_VERIFICATION.md` and `docs/phase-5/sw-update-live.json`.
 - **Live verification commands:**
   ```powershell
   $env:PLAYWRIGHT_BASE_URL = "https://aliahasan399.github.io/Frontend-Project-WorkNest/"
@@ -327,7 +327,7 @@ The offline path is also covered by Playwright on the root preview and under the
   npx playwright test --config playwright.pages.config.ts
   node scripts/verify-pages-live.mjs "https://aliahasan399.github.io/Frontend-Project-WorkNest/" --json docs/phase-5/live-http-checks.json
   ```
-- **Release finalization:** README live link and absolute `og:url` / OG/Twitter image URLs are updated; live results are saved under `docs/phase-5/`; the annotated `v1.0.0` tag and GitHub Release are created only after the second-deployment service-worker verification passes.
+- **Release finalization:** README live link and absolute `og:url` / OG/Twitter image URLs are updated; live results are saved under `docs/phase-5/`; the annotated `v1.0.0` tag and GitHub Release are created on the production-verified `main` commit after the second-deployment service-worker verification passes.
 - **Learning & presentation:** `docs/LEARNING_TRACK.md` (module-by-module architecture, files, data flow, exercises, testing and review protocol), `docs/DEMO_SCRIPT.md` (2–3 minute demo plan), `docs/INTERVIEW_PREPARATION.md` (question bank + codebase deep dives).
 
 ## Screenshots

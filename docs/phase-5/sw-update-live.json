@@ -1,0 +1,23 @@
+{
+  "source": "actual GitHub Pages deployment artifacts",
+  "v1Dir": "D:\\ra-temp\\tmp\\opencode\\wn-v1-site",
+  "v2Dir": "D:\\ra-temp\\tmp\\opencode\\wn-v2-site",
+  "v1BuildId": "e315aa91d05b",
+  "v2BuildId": "6841d2a8c87e",
+  "firstCache": "worknest-shell-e315aa91d05b",
+  "secondCache": "worknest-shell-6841d2a8c87e",
+  "firstRegistration": {
+    "scope": "http://127.0.0.1:4191/Frontend-Project-WorkNest/",
+    "scriptURL": "http://127.0.0.1:4191/Frontend-Project-WorkNest/sw.js"
+  },
+  "firstEntryCount": 10,
+  "secondEntryCount": 12,
+  "cacheKeys": [
+    "worknest-shell-6841d2a8c87e"
+  ],
+  "controllerUrl": "http://127.0.0.1:4191/Frontend-Project-WorkNest/sw.js",
+  "controllerChanged": true,
+  "offlineReload": true,
+  "escapedEntries": [],
+  "consoleErrors": []
+}
