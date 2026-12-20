@@ -84,20 +84,51 @@ node scripts/axe-audit.mjs "https://aliahasan399.github.io/Frontend-Project-Work
 
 Result: **25 views audited, 0 WCAG 2.2 A/AA rule violation groups** (`docs/phase-5/axe-live.json`), covering welcome, dashboard, My Day, projects, Kanban, task drawer, project list, documents, document editor, whiteboards, whiteboard editor, mind maps, mind map editor, calendar, focus, habits, templates, workspaces, activity, settings, technical overview, command palette, create-project dialog and dark-theme settings.
 
-## 2. Second deployment — service-worker replacement verification
+## 2. Second deployment — service-worker replacement verification (observed)
 
-The deployment workflow now stamps `WORKNEST_BUILD_NONCE: ${{ github.sha }}` for every `main` deployment, guaranteeing a distinct `BUILD_ID` and `worknest-shell-<BUILD_ID>` cache name even when bundled assets are unchanged. This PR (live-release verification) is the second deployment.
+The deployment workflow stamps `WORKNEST_BUILD_NONCE: ${{ github.sha }}` for every `main` deployment, guaranteeing a distinct `BUILD_ID` and `worknest-shell-<BUILD_ID>` cache name even when bundled assets are unchanged.
 
-**Status:** pending until this PR is merged to `main` and its `Deploy to GitHub Pages` run succeeds. After that run, verify and record:
+Second production deployment:
 
-1. New live `sw.js` `BUILD_ID` differs from first deployment `e315aa91d05b`.
-2. New cache name `worknest-shell-<new BUILD_ID>` is installed.
-3. Old `worknest-shell-e315aa91d05b` cache is removed after activation/reload.
-4. New pre-cache entries load and the app still works.
-5. Offline welcome/nested-route reload still works under the new worker.
-6. No requests escape `/Frontend-Project-WorkNest/`.
+- Merge commit: `5a80217db4c62dca1adcacf68ee4cbe65b16fae4` (PR #4, merge commit)
+- `Deploy to GitHub Pages` run: [`50655776149`](https://github.com/Aliahasan399/Frontend-Project-WorkNest/actions/runs/50655776149) — **success**
+- Live second-deployment `sw.js` stamp: `BUILD_ID=6841d2a8c87e`, `BASE_PATH=/Frontend-Project-WorkNest/`, no `__WORKNEST_*` placeholder, 3 pre-cache entries. This differs from the first deployment `e315aa91d05b`.
 
-Observed second-deployment results will be appended here and saved as `docs/phase-5/sw-update-live.json` (or equivalent evidence) before the `v1.0.0` tag is created.
+### Release-to-release service-worker replacement (actual deployment artifacts)
+
+The `github-pages` artifacts from both production runs were downloaded and replayed on one local origin (`scripts/serve-gh-pages.mjs`, base `/Frontend-Project-WorkNest/`): first deployment artifact served first, then the second deployment artifact on the same origin. Evidence: `docs/phase-5/sw-update-live.json`.
+
+```json
+{
+  "v1BuildId": "e315aa91d05b",
+  "v2BuildId": "6841d2a8c87e",
+  "firstCache": "worknest-shell-e315aa91d05b",
+  "secondCache": "worknest-shell-6841d2a8c87e",
+  "firstEntryCount": 10,
+  "secondEntryCount": 12,
+  "cacheKeys": ["worknest-shell-6841d2a8c87e"],
+  "controllerChanged": true,
+  "offlineReload": true,
+  "escapedEntries": [],
+  "consoleErrors": []
+}
+```
+
+Observed:
+
+1. New live `BUILD_ID` `6841d2a8c87e` differs from first deployment `e315aa91d05b`. ✅
+2. New cache `worknest-shell-6841d2a8c87e` installed. ✅
+3. Old `worknest-shell-e315aa91d05b` cache removed; only the new shell cache remains. ✅
+4. New pre-cache/runtime entries load; controller URL stays `…/Frontend-Project-WorkNest/sw.js`. ✅
+5. Offline welcome reload works under the new worker (`offlineReload: true`). ✅
+6. No cache entries escape `/Frontend-Project-WorkNest/` (`escapedEntries: []`). ✅
+
+### Second-deployment live checks
+
+- `e2e/production-smoke.spec.ts` against the live URL: **3 passed**.
+- `e2e/github-pages.spec.ts` against the live URL: **3 passed** after the follow-up test fix below. The first full live run recorded one benign `net::ERR_ABORTED` for an in-flight `font-display: optional` webfont during navigation; the affected specs now ignore only aborted font-file requests (still failing every other request), and targeted/full reruns passed.
+- `scripts/verify-pages-live.mjs`: **9/9 probes passed** (`docs/phase-5/live-http-checks-second-deploy.json`).
+- Live `sw.js` build id confirmed different from first deployment; GitHub Pages still supplies default `max-age=600` headers and no custom Vercel headers are claimed.
 
 ## 3. Artifact index
 
@@ -106,6 +137,8 @@ Observed second-deployment results will be appended here and saved as `docs/phas
 - `docs/phase-5/lighthouse-desktop-rerun.json` — live desktop rerun (97 performance, CLS 0)
 - `docs/phase-5/lighthouse-desktop-final.json` — live desktop final stable run (100/100/100/100, CLS 0)
 - `docs/phase-5/axe-live.json` — live axe audit (25 views, 0 violations)
-- `docs/phase-5/live-http-checks.json` — live HTTP/PWA/SW probes (9/9 passed)
+- `docs/phase-5/live-http-checks.json` — live HTTP/PWA/SW probes, first deployment (9/9 passed)
+- `docs/phase-5/live-http-checks-second-deploy.json` — live HTTP/PWA/SW probes, second deployment (9/9 passed)
+- `docs/phase-5/sw-update-live.json` — release-to-release service-worker replacement using the two actual GitHub Pages deployment artifacts
 - `docs/phase-5/axe-local.json` — local Pages-base axe audit (historical pre-live evidence)
 - `docs/phase-5/REPORT.md` — Phase 5 implementation and local verification report
